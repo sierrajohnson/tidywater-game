@@ -1,0 +1,18 @@
+Package: twgame
+Title: Round Generator for a tidywater Learning Game
+Version: 0.0.1
+Authors@R: person("Sierra", "Johnson", role = c("aut", "cre"))
+Description: Generates quiz rounds for a learning game. Answers are computed
+    with tidywater. Runs on desktop R (tests, question bank) and in webR
+    (live rounds in the app).
+License: MIT
+Encoding: UTF-8
+Depends:
+    R (>= 4.1),
+    tidywater (>= 0.11.0)
+Imports:
+    jsonlite,
+    stats
+Suggests:
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3

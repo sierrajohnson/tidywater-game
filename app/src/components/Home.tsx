@@ -5,11 +5,12 @@ interface Props {
   mode: Mode;
   difficulty: Difficulty;
   bankReady: boolean;
+  busy: boolean;
   onStart: (mode: Mode, difficulty: Difficulty) => void;
   onStats: () => void;
 }
 
-export default function Home({ mode, difficulty, bankReady, onStart, onStats }: Props) {
+export default function Home({ mode, difficulty, bankReady, busy, onStart, onStats }: Props) {
   const [m, setM] = useState<Mode>(mode);
   const [d, setD] = useState<Difficulty>(difficulty);
 
@@ -31,8 +32,8 @@ export default function Home({ mode, difficulty, bankReady, onStart, onStats }: 
           </button>
         ))}
       </div>
-      <button className="primary" disabled={!bankReady} onClick={() => onStart(m, d)}>
-        {bankReady ? "Play" : "Loading…"}
+      <button className="primary" disabled={!bankReady || busy} onClick={() => onStart(m, d)}>
+        {!bankReady ? "Loading…" : busy ? "Building round…" : "Play"}
       </button>
       <button className="link" onClick={onStats}>Your stats</button>
       <p className="disclaimer">

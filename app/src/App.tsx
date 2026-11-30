@@ -18,6 +18,7 @@ export default function App() {
   const [rStatus, setRStatus] = useState<RStatus>("idle");
   const [rDetail, setRDetail] = useState<string>("");
   const [error, setError] = useState<string>("");
+  const [busy, setBusy] = useState(false); // a live round is being generated in R
   const seen = useRef(new Set<string>());
 
   // Bank first (instant play), then start webR in the background for live rounds.
@@ -30,13 +31,17 @@ export default function App() {
   }, []);
 
   async function nextRound(m: Mode = mode, d: Difficulty = difficulty) {
+    if (busy) return;
     setError("");
     let r: Round | null = null;
     if (rStatus === "ready") {
+      setBusy(true);
       try {
         r = await callR<Round>("new_round", { mode: m, difficulty: d });
       } catch (e) {
         console.warn("Live round failed, using bank", e);
+      } finally {
+        setBusy(false);
       }
     }
     if (!r && bank) r = pickFromBank(bank, m, d, seen.current);
@@ -71,6 +76,7 @@ export default function App() {
           mode={mode}
           difficulty={difficulty}
           bankReady={bank !== null}
+          busy={busy}
           onStart={start}
           onStats={() => setScreen("stats")}
         />
@@ -79,6 +85,7 @@ export default function App() {
         <Play
           key={round.id}
           round={round}
+          busy={busy}
           onAnswered={(points) =>
             localHistory.add({
               roundId: round.id,

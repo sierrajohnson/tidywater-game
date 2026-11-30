@@ -4,7 +4,7 @@ Read `PLAN.md` first: it holds decisions, the round contract, and the phase chec
 
 ## Layout
 - `r/twgame/` — R package that generates rounds (source of truth for game content).
-- `scripts/build_bank.R` — writes `app/public/bank/bank.json` (generated, gitignored).
+- `scripts/build_bank.R` — writes `app/public/bank/bank.json` (generated, but committed so the web deploy doesn't need R; regenerate and commit after changing `r/twgame`).
 - `app/` — Vite + React + TypeScript app. `npm run copy-r` copies `r/twgame/R/*.R` into `app/public/r/` (generated, gitignored).
 
 ## Rules

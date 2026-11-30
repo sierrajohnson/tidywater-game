@@ -5,12 +5,13 @@ import WaterTable from "./WaterTable";
 
 interface Props {
   round: Round;
+  busy: boolean;
   onAnswered: (points: number) => void;
   onNext: () => void;
   onHome: () => void;
 }
 
-export default function Play({ round, onAnswered, onNext, onHome }: Props) {
+export default function Play({ round, busy, onAnswered, onNext, onHome }: Props) {
   const [text, setText] = useState("");
   const [response, setResponse] = useState<string | number | null>(null);
   const [points, setPoints] = useState<number | null>(null);
@@ -93,7 +94,9 @@ export default function Play({ round, onAnswered, onNext, onHome }: Props) {
             {round.reference.fn}() reference
           </a>
           <div className="actions">
-            <button className="primary" onClick={onNext}>Next</button>
+            <button className="primary" disabled={busy} onClick={onNext}>
+              {busy ? "Building round…" : "Next"}
+            </button>
             <button onClick={onHome}>Home</button>
           </div>
         </div>

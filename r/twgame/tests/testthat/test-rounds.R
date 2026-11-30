@@ -93,8 +93,20 @@ test_that("mystery catalog n_args come from tidywater", {
   r <- new_round("mystery", difficulty = 1, seed = 2)
   entry <- Filter(function(x) x$fn == "solvedose_ph", r$input$catalog)[[1]]
   expect_equal(entry$n_args, length(formals(tidywater::solvedose_ph)))
-  expect_false(is.null(r$input$clue))
-  expect_null(new_round("mystery", difficulty = 3, seed = 2)$input$clue)
+  expect_null(r$input$clue)
+  expect_gt(length(r$input$catalog), sum(fn_catalog$level == 1))
+})
+
+test_that("fn_help returns usage and help text for base functions only", {
+  expect_true("chemdose_ph" %in% help_fns())
+  expect_false(any(grepl("_(df|chain|once)$", help_fns())))
+  h <- fn_help("chemdose_ph")
+  expect_match(h$usage, "^chemdose_ph\\(water")
+  expect_match(h$text, "water", fixed = TRUE)
+  expect_match(h$url, "chemdose_ph")
+  expect_error(fn_help("system"), "not a tidywater function")
+  out <- jsonlite::fromJSON(js_call("fn_help", '{"fn":"define_water"}'))
+  expect_equal(out$fn, "define_water")
 })
 
 test_that("check_code accepts the solution and explains mistakes", {

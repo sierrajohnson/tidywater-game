@@ -1,26 +1,30 @@
-import { useState } from "react";
 import { total } from "../game/challenge";
-import { MODES, gameLength, type Challenge, type Difficulty, type Mode } from "../types";
+import { bugReportUrl } from "../game/report";
+import { FUN_GAMES, GAMES, LEARN_GAMES, gameLength, type Challenge, type Difficulty, type GameType, type LearnGame, type Tier } from "../types";
 
 interface Props {
-  mode: Mode;
-  difficulty: Difficulty;
+  levels: Record<LearnGame, Difficulty>;
   bankReady: boolean;
   rReady: boolean;
   busy: boolean;
   challenge: Challenge | null;
   challengeStatus: string; // e.g. "Waiting for R to rebuild 2 rounds"
-  onStart: (mode: Mode, difficulty: Difficulty) => void;
+  onStart: (game: GameType, tier: Tier | null) => void;
   onPlayChallenge: () => void;
   onDismissChallenge: () => void;
   onStats: () => void;
 }
 
+function rounds(game: GameType): string {
+  const n = gameLength(game);
+  return `${n} round${n > 1 ? "s" : ""}`;
+}
+
 export default function Home(props: Props) {
-  const { bankReady, rReady, busy, challenge, challengeStatus, onStart, onPlayChallenge, onDismissChallenge, onStats } = props;
-  const [m, setM] = useState<Mode>(props.mode);
-  const [d, setD] = useState<Difficulty>(props.difficulty);
-  const needsR = MODES[m].needsR && !rReady;
+  const { levels, bankReady, rReady, busy, challenge, challengeStatus, onStart, onPlayChallenge, onDismissChallenge, onStats } = props;
+  const blocked = (g: GameType) => !bankReady || busy || (GAMES[g].needsR === true && !rReady);
+  const waitLabel = (g: GameType) =>
+    !bankReady ? "Loading…" : busy ? "Building round…" : GAMES[g].needsR && !rReady ? "Waiting for R…" : null;
 
   return (
     <section className="home">
@@ -34,7 +38,7 @@ export default function Home(props: Props) {
               : `${challenge.players.length} players challenged you`}
           </strong>
           <span>
-            {MODES[challenge.mode].label} · level {challenge.difficulty} · best{" "}
+            {GAMES[challenge.game].icon} {GAMES[challenge.game].label} · {challenge.tier} · best{" "}
             {Math.max(...challenge.players.map((p) => total(p.points)))}/{100 * challenge.roundIds.length}
           </span>
           {challengeStatus && <span className="meta">{challengeStatus}</span>}
@@ -47,26 +51,68 @@ export default function Home(props: Props) {
         </div>
       )}
 
-      <div className="modes">
-        {(Object.keys(MODES) as Mode[]).map((key) => (
-          <button key={key} className={`card ${m === key ? "selected" : ""}`} onClick={() => setM(key)}>
-            <strong>{MODES[key].label}</strong>
-            <span>{MODES[key].blurb}</span>
-          </button>
-        ))}
+      <h2 className="section-title">
+        Learn <span>Your level goes up as you improve</span>
+      </h2>
+      <div className="games">
+        {LEARN_GAMES.map((g) => {
+          const info = GAMES[g];
+          const level = levels[g];
+          return (
+            <div key={g} className="card game-card learn">
+              <span className="game-icon" aria-hidden="true">{info.icon}</span>
+              <div className="game-body">
+                <strong>{info.label}</strong>
+                <span>{info.blurb}</span>
+                <div className="level-meter" aria-label={`Level ${level} of 3`}>
+                  {[1, 2, 3].map((n) => (
+                    <i key={n} className={n <= level ? "on" : ""} />
+                  ))}
+                  <em>
+                    Level {level}: {info.levels[level - 1]}
+                  </em>
+                </div>
+                <button className="primary" disabled={blocked(g)} onClick={() => onStart(g, null)}>
+                  {waitLabel(g) ?? `Play ${rounds(g)}`}
+                </button>
+              </div>
+            </div>
+          );
+        })}
       </div>
-      <div className="levels" role="radiogroup" aria-label="Level">
-        {([1, 2, 3] as Difficulty[]).map((lvl) => (
-          <button key={lvl} role="radio" aria-checked={d === lvl} className={d === lvl ? "selected" : ""} onClick={() => setD(lvl)}>
-            <strong>Level {lvl}</strong>
-            <span>{MODES[m].levels[lvl - 1]}</span>
-          </button>
-        ))}
+
+      <h2 className="section-title">
+        Just for fun <span>Challenge friends with a link</span>
+      </h2>
+      <div className="games">
+        {FUN_GAMES.map((g) => {
+          const info = GAMES[g];
+          const wait = waitLabel(g);
+          return (
+            <div key={g} className="card game-card fun">
+              <span className="game-icon" aria-hidden="true">{info.icon}</span>
+              <div className="game-body">
+                <strong>{info.label}</strong>
+                <span>{info.blurb}</span>
+                <div className="tiers">
+                  {(["easy", "hard"] as Tier[]).map((t) => (
+                    <button key={t} className={t === "easy" ? "primary" : ""} disabled={blocked(g)} onClick={() => onStart(g, t)}>
+                      <strong>{wait ?? (t === "easy" ? "Easy" : "Hard")}</strong>
+                      <small>{info.tiers[t].label}</small>
+                    </button>
+                  ))}
+                </div>
+                <span className="meta">{rounds(g)} · then share your score</span>
+              </div>
+            </div>
+          );
+        })}
       </div>
-      <button className="primary" disabled={!bankReady || busy || needsR} onClick={() => onStart(m, d)}>
-        {!bankReady ? "Loading…" : busy ? "Building round…" : needsR ? "Waiting for R to load…" : `Play ${gameLength(m)} rounds`}
-      </button>
-      <button className="link" onClick={onStats}>Your stats</button>
+
+      <div className="home-links">
+        <button className="link" onClick={onStats}>Your stats</button>
+        <a href={bugReportUrl()} target="_blank" rel="noreferrer">Report a bug</a>
+      </div>
       <p className="disclaimer">
         Answers come from tidywater models, which vary in accuracy and applicability. For learning only.
       </p>

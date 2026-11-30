@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { challengeUrl, total } from "../game/challenge";
-import { MODES, type Challenge, type ChallengePlayer, type Round, type RoundResult } from "../types";
+import { gameTag, type Game } from "../App";
+import { LEVEL_DOWN, LEVEL_UP } from "../game/levels";
+import { GAMES, type ChallengePlayer, type FunGame, type LearnInfo } from "../types";
 
 interface Props {
-  rounds: Round[];
-  results: RoundResult[];
-  challenge: Challenge | null; // friends who played these rounds before
+  game: Game;
   onAgain: () => void;
   onHome: () => void;
 }
@@ -20,11 +20,12 @@ function savedName(): string {
   }
 }
 
-export default function Summary({ rounds, results, challenge, onAgain, onHome }: Props) {
+export default function Summary({ game, onAgain, onHome }: Props) {
+  const { rounds, results, challenge, levelChange } = game;
   const [name, setName] = useState(savedName);
   const [copied, setCopied] = useState(false);
-  const mode = rounds[0].mode;
-  const difficulty = rounds[0].difficulty;
+  const info = GAMES[game.type];
+  const tag = gameTag(game);
   const max = 100 * rounds.length;
   const mine = results.map((r) => r.points);
   const friends = challenge?.players ?? [];
@@ -37,7 +38,10 @@ export default function Summary({ rounds, results, challenge, onAgain, onHome }:
       : {}),
   };
   const board = [...friends, me].sort((a, b) => total(b.points) - total(a.points));
-  const link = challengeUrl({ mode, difficulty, roundIds: rounds.map((r) => r.id), players: [...friends, me] });
+  const link =
+    info.kind === "fun" && game.tier
+      ? challengeUrl({ game: game.type as FunGame, tier: game.tier, roundIds: rounds.map((r) => r.id), players: [...friends, me] })
+      : "";
 
   async function share() {
     try {
@@ -45,7 +49,7 @@ export default function Summary({ rounds, results, challenge, onAgain, onHome }:
     } catch {
       // ignore
     }
-    const text = `I scored ${total(mine)}/${max} on tidywater game · ${MODES[mode].label} level ${difficulty}. Beat me:`;
+    const text = `I scored ${total(mine)}/${max} on tidywater game · ${tag}. Beat me:`;
     if (navigator.share) {
       try {
         await navigator.share({ title: "tidywater game challenge", text, url: link });
@@ -65,11 +69,34 @@ export default function Summary({ rounds, results, challenge, onAgain, onHome }:
   return (
     <section className="summary">
       <p className="meta">
-        {MODES[mode].label} · level {difficulty}
+        {info.icon} {tag}
       </p>
       <h2 className="total">
         {total(mine)} <span>/ {max}</span>
       </h2>
+
+      {levelChange && (
+        <div className={`level-change ${levelChange.to > levelChange.from ? "up" : levelChange.to < levelChange.from ? "down" : ""}`}>
+          {levelChange.to > levelChange.from ? (
+            <strong>Level up! You're now on level {levelChange.to}.</strong>
+          ) : levelChange.to < levelChange.from ? (
+            <strong>Back to level {levelChange.to} for some practice.</strong>
+          ) : (
+            <strong>Staying on level {levelChange.to}.</strong>
+          )}
+          <span>
+            {(info as LearnInfo).levels[levelChange.to - 1]}.{" "}
+            {[
+              levelChange.to < 3 ? `${LEVEL_UP}+ points a round moves you up` : "",
+              levelChange.to > 1 ? `under ${LEVEL_DOWN} moves you down` : "",
+            ]
+              .filter(Boolean)
+              .join("; ")
+              .replace(/^./, (c) => c.toUpperCase())}
+            .
+          </span>
+        </div>
+      )}
 
       <table className="board">
         <thead>
@@ -98,10 +125,11 @@ export default function Summary({ rounds, results, challenge, onAgain, onHome }:
         </tbody>
       </table>
 
+      {link && (
       <div className="challenge">
         <h3>Challenge friends</h3>
         <p className="meta">
-          They get the same {rounds.length} rounds and see {friends.length ? "everyone's" : "your"} scores. Your name goes in the link.
+          They get the same {rounds.length === 1 ? "round" : `${rounds.length} rounds`} and see {friends.length ? "everyone's" : "your"} scores. Your name goes in the link.
         </p>
         <div className="numeric">
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" maxLength={24} aria-label="Your name" />
@@ -110,6 +138,7 @@ export default function Summary({ rounds, results, challenge, onAgain, onHome }:
           </button>
         </div>
       </div>
+      )}
 
       <div className="actions">
         <button className="primary" onClick={onAgain}>New game</button>

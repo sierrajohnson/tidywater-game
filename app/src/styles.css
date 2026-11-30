@@ -64,7 +64,36 @@ button.right { border-color: var(--good); outline: 2px solid var(--good); }
 button.wrong { border-color: var(--miss); outline: 2px solid var(--miss); }
 
 .home { display: flex; flex-direction: column; gap: 12px; }
-.modes { display: grid; gap: 8px; }
+.games { display: grid; gap: 10px; }
+.section-title { margin: 12px 0 0; font-size: 1.1rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.section-title span { font-size: 0.82rem; font-weight: normal; color: var(--muted); }
+.card.game-card { flex-direction: row; gap: 12px; padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); }
+.game-card.learn { border-left: 4px solid var(--accent); }
+.game-card.fun { border-left: 4px solid var(--close); }
+.card .game-icon { font-size: 1.8rem; color: inherit; line-height: 1; flex: none; width: 2.6rem; height: 2.6rem; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--bg); }
+.game-body { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.game-body > strong { font-size: 1.05rem; }
+.game-body > button { align-self: flex-start; }
+.level-meter { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.level-meter i { width: 22px; height: 8px; border-radius: 4px; background: var(--border); }
+.level-meter i.on { background: var(--accent); }
+.level-meter em { font-style: normal; font-size: 0.82rem; color: var(--muted); margin-left: 4px; }
+.tiers { display: flex; gap: 8px; }
+.tiers button { flex: 1; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; }
+.tiers button small { font-size: 0.74rem; opacity: 0.8; }
+.home-links { display: flex; gap: 16px; align-items: center; }
+.home-links a { color: var(--accent); font-size: 0.95rem; }
+.report { margin-top: 16px; font-size: 0.82rem; }
+.report a { color: var(--muted); }
+.level-change { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: var(--card); border-left: 4px solid var(--muted); }
+.level-change.up { border-color: var(--good); }
+.level-change.down { border-color: var(--close); }
+.level-change span { color: var(--muted); font-size: 0.9rem; }
+.docs-toggle { align-self: flex-start; margin: 4px 0 8px; }
+.docs { margin: 4px 0 8px; padding: 10px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+.docs-head { display: flex; flex-direction: column; gap: 4px; }
+.docs-head .link { align-self: flex-end; }
+.docs-text { max-height: 320px; overflow: auto; white-space: pre-wrap; font-size: 0.78rem; margin: 0; }
 .card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; }
 .card span { color: var(--muted); font-size: 0.9rem; }
 .levels { display: flex; gap: 8px; }

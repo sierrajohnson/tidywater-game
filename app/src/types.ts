@@ -31,13 +31,7 @@ export type RoundInput =
   | { type: "number"; unit: string; min: number; max: number; step: number }
   | { type: "line"; unit: string; min: number; max: number; step: number; markers: LineMarker[] }
   | { type: "code"; setup: string; starter: string; unit: string }
-  | {
-      type: "mystery";
-      max_guesses: number;
-      catalog: MysteryEntry[];
-      clue: string | null;
-      clue_after: number | null; // show the clue after this many guesses (0 = from the start)
-    };
+  | { type: "mystery"; max_guesses: number; catalog: MysteryEntry[] };
 
 export interface Round {
   id: string;
@@ -98,47 +92,103 @@ export interface ChallengePlayer {
   guesses?: (number | null)[]; // number-line pins, so friends' pins show on the reveal
 }
 
+/** Fun games carry challenge links; their tier is chosen by the player. */
+export type FunGame = "gut_check" | "mystery";
+/** Learning games track the player's level instead. */
+export type LearnGame = "functions" | "code_it";
+export type GameType = FunGame | LearnGame;
+export type Tier = "easy" | "hard";
+
 export interface Challenge {
-  mode: Mode;
-  difficulty: Difficulty;
+  game: FunGame;
+  tier: Tier;
   roundIds: string[];
   players: ChallengePlayer[];
 }
 
-export const MODES: Record<Mode, { label: string; blurb: string; levels: [string, string, string]; needsR?: boolean }> = {
+/** Labels for round modes (a game can mix modes; history stores the round's mode). */
+export const MODE_LABELS: Record<Mode, string> = {
+  gut_check: "Gut check",
+  which_function: "Which function?",
+  fill_blank: "Fill in the blank",
+  mystery: "Mystery function",
+  code_it: "Code it",
+};
+
+interface GameInfo {
+  label: string;
+  icon: string;
+  blurb: string;
+  modes: Mode[]; // round modes dealt in this game
+  needsR?: boolean;
+}
+export interface FunInfo extends GameInfo {
+  kind: "fun";
+  tiers: Record<Tier, { levels: Difficulty[]; label: string }>;
+}
+export interface LearnInfo extends GameInfo {
+  kind: "learn";
+  levels: [string, string, string];
+}
+
+export const GAMES: { [K in FunGame]: FunInfo } & { [K in LearnGame]: LearnInfo } = {
   gut_check: {
+    kind: "fun",
     label: "Gut check",
-    blurb: "Drop a pin on the number line. No code needed, just instinct.",
-    levels: ["pH, alkalinity, TOC after a dose", "Doses, blends, chlorine decay", "DBPs, LSI, aeration"],
-  },
-  which_function: {
-    label: "Which function?",
-    blurb: "Pick the tidywater function for the job.",
-    levels: ["Everyday tasks", "Look-alike choices", "Obscure functions and fakes"],
-  },
-  fill_blank: {
-    label: "Fill in the blank",
-    blurb: "Complete the line of tidywater code.",
-    levels: ["Pick from 3", "Pick from near-misses", "Type it yourself"],
+    icon: "🎯",
+    blurb: "Drop a pin on the number line. No code, just instinct.",
+    modes: ["gut_check"],
+    tiers: {
+      easy: { levels: [1], label: "pH, alkalinity, TOC after a dose" },
+      hard: { levels: [2, 3], label: "Doses, blends, chlorine, DBPs, LSI, aeration" },
+    },
   },
   mystery: {
+    kind: "fun",
     label: "Mystery function",
+    icon: "🕵️",
     blurb: "Find the hidden function in 6 guesses. Each guess shows what matches.",
-    levels: ["Common functions, clue up front", "More functions, clue after 3", "Every function, no clue"],
+    modes: ["mystery"],
+    tiers: {
+      easy: { levels: [1, 2], label: "Common and regular functions" },
+      hard: { levels: [3], label: "Any function, mostly obscure" },
+    },
+  },
+  functions: {
+    kind: "learn",
+    label: "Function practice",
+    icon: "🧩",
+    blurb: "Pick the right function and fill in the missing code.",
+    modes: ["which_function", "fill_blank"],
+    levels: ["Everyday tasks, pick from 3", "Look-alikes and near-misses", "Obscure functions; type it yourself"],
   },
   code_it: {
+    kind: "learn",
     label: "Code it",
-    blurb: "Write and run real tidywater code. Needs R loaded.",
+    icon: "⌨️",
+    blurb: "Write and run real tidywater code, with the docs at hand. Needs R loaded.",
+    modes: ["code_it"],
     levels: ["Starter code given", "Blank editor", "Multi-step problems"],
     needsR: true,
   },
 };
 
+export const FUN_GAMES: FunGame[] = ["gut_check", "mystery"];
+export const LEARN_GAMES: LearnGame[] = ["functions", "code_it"];
+
 export function modeLabel(mode: string): string {
-  return (MODES as Record<string, { label: string }>)[mode]?.label ?? mode;
+  return (MODE_LABELS as Record<string, string>)[mode] ?? mode;
 }
 
 /** Rounds per game. */
-export function gameLength(mode: Mode): number {
-  return mode === "mystery" ? 3 : 5;
+export function gameLength(game: GameType): number {
+  return game === "mystery" ? 1 : 5;
+}
+
+/** Documentation for one tidywater function (fn_help in r/twgame/R/help.R). */
+export interface FnHelp {
+  fn: string;
+  usage: string;
+  text: string | null; // null when the installed package has no help files
+  url: string;
 }

@@ -18,8 +18,9 @@ Claude builds the code. The person running the sessions handles installs, accoun
 | Instant start | Prebuilt question bank (`scripts/build_bank.R` → `app/public/bank/bank.json`) plus live rounds once webR is ready | webR + tidywater dependencies take several seconds to load |
 | Storage | `localStorage` behind a `HistoryStore` interface; Capacitor SQLite in Phase 4 | Swap without touching callers |
 | Stats | Summarized in R (`summarize_progress`) | Same pattern as Rlinguo; shows R doing real work |
-| Games | 5 rounds per game (Mystery: 3), total out of 100 × rounds | Comparable scores for challenges; GeoGuessr feel |
-| Playing friends | Challenge links: round ids + every player's points (and number-line pins) in the URL fragment (`game/challenge.ts`) | No server on GitHub Pages; round ids are `mode-topic-level-seed`, so rounds missing from the bank are rebuilt in R. Eventual goal: live online rooms (needs a backend; reuse the `Challenge` shape) |
+| Games | Learn: Function practice (Which function? + Fill in the blank mixed), Code it. Fun: Gut check, Mystery function. 5 rounds per game (Mystery: 1), total out of 100 × rounds | Learning games teach; fun games are for challenges |
+| Levels | Learn games track your level (1–3) per game in localStorage (`game/levels.ts`): average ≥70 pts/round moves up, <30 moves down. Fun games: player picks Easy/Hard (tiers map to R levels in `GAMES` in `types.ts`) | Duolingo-style progression without a server |
+| Playing friends | Fun games only. Challenge links: round ids + every player's points (and number-line pins) in the URL fragment (`game/challenge.ts`, wire v2 = game + tier; v1 links still read) | No server on GitHub Pages; round ids are `mode-topic-level-seed`, so rounds missing from the bank are rebuilt in R. Eventual goal: live online rooms (needs a backend; reuse the `Challenge` shape) |
 | Grading player code | Own `check_code()` in `codeit.R` (compare tidywater calls/args/slots with the solution), not gradethis | gradethis (wasm build exists on rstudio.r-universe.dev) imports learnr → shiny, rmarkdown, knitr: too heavy for webR startup |
 
 ## Architecture
@@ -35,14 +36,16 @@ app/src/
   game/bank.ts       load + pick bank rounds (rotates topics within a game)
   game/score.ts      points from answer + tolerance; mystery tiles
   game/challenge.ts  challenge links (encode/decode, round id parsing)
+  game/levels.ts     learn-game level tracking
+  game/report.ts     "Report a bug" → prefilled GitHub issue with the current question
   game/storage.ts    HistoryStore (localStorage now)
-  components/        Home, Play, Summary, Stats, WaterTable, NumberLine, Mystery, CodeEditor
+  components/        Home, Play, Summary, Stats, WaterTable, NumberLine, Mystery, CodeEditor, DocsPanel
   types.ts           Round / ProgressRow shapes; must match r/twgame/R/rounds.R
 ```
 
 ### Round contract (R list → JSON → `Round` in `types.ts`)
 `id, mode, topic, difficulty, seed, prompt, water, input, answer, explanation, code, reference`
-- `input`: `choice {choices, snippet?}` · `text {snippet}` · `number {unit, min, max, step}` · `line {unit, min, max, step, markers}` · `code {setup, starter, unit}` · `mystery {max_guesses, catalog, clue, clue_after}`
+- `input`: `choice {choices, snippet?}` · `text {snippet}` · `number {unit, min, max, step}` · `line {unit, min, max, step, markers}` · `code {setup, starter, unit}` · `mystery {max_guesses, catalog}`
 - `answer`: `{value}` for choice/text/mystery; `{value, unit, tolerance: {relative, full, zero, curve}}` for line/number/code (`curve`: "linear" or "exp")
 - Code rounds: `code` is the solution; `check_code(setup, solution, code)` returns `{ran, value, feedback}` and the app scores `value`.
 - Change both `rounds.R` and `types.ts` together, plus the R tests.
@@ -56,8 +59,10 @@ Levels use different content, not just wider water spreads.
 | Gut check (number line, distance scoring) | pH / alkalinity / TOC after a dose | dose for a target pH, blend pH, chlorine residual | TTHM, LSI, pH after aeration | `gutcheck.R` |
 | Which function? | everyday tasks, unrelated decoys (3) | look-alike decoys: same verb or target (4) | obscure functions + fake names (4) | `rounds.R`, `scenarios.R` |
 | Fill in the blank | pick from 3 | pick from near-misses (`cl2` vs `cl2_dose`) | type it | `blanks.R` |
-| Mystery function (Wordle style) | 8 common functions, clue shown | +regular functions, clue after 3 guesses | any function, no clue | `rounds.R` |
+| Mystery function (Wordle style, no clue) | common function among common + regular | regular function among common + regular | obscure function among all | `rounds.R` |
 | Code it (needs R) | starter code given | blank editor | multi-step (solve then dose, blend then dose) | `codeit.R` |
+
+App tiers: Gut check Easy = level 1, Hard = levels 2–3; Mystery Easy = levels 1–2, Hard = level 3. Function practice deals Which function? and Fill in the blank alternately at the player's level. Code it has a docs panel (`fn_help()` / `help_fns()` in `help.R`, from tidywater's installed help pages in webR).
 
 `fn_catalog` in `scenarios.R` lists every base function with verb, target, process, return type and level; it drives Which function? decoys and Mystery tiles.
 
@@ -97,8 +102,36 @@ Levels use different content, not just wider water spreads.
 - [x] `check_code()` grading with hints (missing/extra/wrong arguments, wrong function, missing `@slot`); 3 tries, later tries worth less
 - [x] Verified in the browser: every mode, challenge round-trip, Code it in webR, phone width
 - [ ] Fill in the blank has only 8–12 templates per level: add more
-- [ ] Live online rooms (needs a backend, e.g. Supabase/Firebase; ask before adding)
+- [ ] Live online rooms (needs a backend; build on "Later: shared challenge scores")
 - [ ] `setTimeLimit()` guard on player code is untested in webR; an infinite loop may hang the R worker
+
+### Phase 1d — Learn vs fun (2026-11-30)
+- [x] Home split into Learn (level meter) and Just for fun (Easy/Hard, challenges), with icons
+- [x] Learn games track level per game; summary shows level up/down
+- [x] Which function? + Fill in the blank combined as Function practice
+- [x] Mystery: 1 round, no clue
+- [x] Code it docs panel (help pages from webR's tidywater; verified in browser)
+- [x] "Report a bug" link on Home and every question (prefilled GitHub issue: round id, prompt, choices/snippet, answers)
+- [ ] Shared challenge leaderboards: deferred, see "Later: shared challenge scores"
+
+### Later: shared challenge scores (not started)
+Today each link carries the scores of whoever passed it on; a friend only sees scores in the link they opened. A shared pool needs a place every player reads and writes. Keep the site on GitHub Pages and use a hosted database the browser calls directly.
+
+| Option | Notes |
+|---|---|
+| **Supabase (preferred)** | Postgres + REST API; free tier is plenty. `@supabase/supabase-js` (~50 KB) or plain `fetch` (no new dependency). Row-level security fits "anyone can add, nobody can edit" |
+| Firebase Firestore | Also free at this scale; heavier client, Google project to manage |
+| Cloudflare Worker + D1 | Own function code; allows server-side re-scoring (anti-cheat) |
+
+Design (Supabase):
+- [ ] Tables: `challenges (id, game, tier, round_ids, created_at)`, `scores (challenge_id, name, points[], guesses[], created_at)`
+- [ ] Row-level security: public read and insert only, no update/delete; checks for name ≤ 24 chars and 0–100 points per round
+- [ ] `game/leaderboard.ts` next to `challenge.ts`: Share creates the challenge if new, inserts your score, copies a short link (`#c=<id>`); opening a link loads rounds + all scores; Summary shows the full board (optionally live)
+- [ ] Fallback: database unreachable → today's self-contained link; old links keep working; the game still plays offline
+- [ ] Person: create the Supabase project; put the public project URL and anon key in build env vars (`VITE_…`); the key is public by design, RLS protects the data. Optional cleanup of old challenges
+- [ ] Ask before adding `@supabase/supabase-js` (or use `fetch`)
+
+Trade-offs: scores are computed in the browser, so they can be faked (fine among friends; re-scoring needs the Worker option). Names would be stored by a third party and visible to anyone with the link, so the Phase 5 privacy statement must say so. Effort ~1 day.
 
 ### Phase 2 — Content and feel
 - [ ] Review every explanation string and tolerance with a water-chemistry eye (gut-check `zero` distances especially)

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { scoreRound } from "../game/score";
+import { RETRY_FACTOR, scoreRound } from "../game/score";
 import { bugReportUrl } from "../game/report";
 import type { ChallengePlayer, CodeCheck, FnHelp, Round } from "../types";
 import CodeEditor from "./CodeEditor";
@@ -10,6 +10,7 @@ import WaterTable from "./WaterTable";
 interface Props {
   round: Round;
   tag: string; // e.g. "Gut check · hard"
+  retry: boolean; // learning games: a wrong first answer gets a docs hint and another try
   index: number; // 0-based position in the game
   total: number; // rounds in the game
   score: number; // points so far this game
@@ -36,12 +37,13 @@ function Snippet({ code, fill }: { code: string; fill?: string }) {
 }
 
 export default function Play(props: Props) {
-  const { round, tag, index, total, score, friends, busy, rReady, checkCode, getHelp, listHelpFns, onAnswered, onNext, onHome } = props;
+  const { round, tag, retry, index, total, score, friends, busy, rReady, checkCode, getHelp, listHelpFns, onAnswered, onNext, onHome } = props;
   const [text, setText] = useState("");
   const [pin, setPin] = useState<number | null>(null);
   const [response, setResponse] = useState<string | number | null>(null);
   const [points, setPoints] = useState<number | null>(null);
   const [showCode, setShowCode] = useState(false);
+  const [miss, setMiss] = useState<{ value: string | number; hint: string } | null>(null); // wrong first try
 
   function finish(p: number, value: string | number) {
     if (points !== null) return;
@@ -49,7 +51,21 @@ export default function Play(props: Props) {
     setPoints(p);
     onAnswered(p, value);
   }
-  const submit = (value: string | number) => finish(scoreRound(round, value), value);
+  function submit(value: string | number) {
+    const p = scoreRound(round, value);
+    if (miss) {
+      finish(Math.round(p * RETRY_FACTOR), value);
+      return;
+    }
+    // Learning games: a wrong first answer gets a hint from the docs and one more try.
+    const hint = retry && p < 100 ? (round.hint?.choices?.[String(value)] ?? round.hint?.text ?? null) : null;
+    if (hint) {
+      setMiss({ value, hint });
+      setText("");
+      return;
+    }
+    finish(p, value);
+  }
 
   const answered = points !== null;
   const input = round.input;
@@ -73,8 +89,10 @@ export default function Play(props: Props) {
             {input.choices.map((c) => (
               <button
                 key={c}
-                disabled={answered}
-                className={answered ? (c === round.answer.value ? "right" : c === response ? "wrong" : "") : ""}
+                disabled={answered || c === miss?.value}
+                className={
+                  answered ? (c === round.answer.value ? "right" : c === response || c === miss?.value ? "wrong" : "") : c === miss?.value ? "wrong" : ""
+                }
                 onClick={() => submit(c)}
               >
                 <code>{fnLabel(c)}</code>
@@ -106,10 +124,23 @@ export default function Play(props: Props) {
               spellCheck={false}
             />
             <button className="primary" type="submit" disabled={answered || text.trim() === ""}>
-              Submit
+              {miss ? "Try again" : "Submit"}
             </button>
           </form>
         </>
+      )}
+
+      {miss && !answered && (
+        <div className="hint-box">
+          <strong>
+            Not quite{input.type === "text" ? <> (you typed <code>{String(miss.value)}</code>)</> : null}. A hint from the docs:
+          </strong>
+          <p>{miss.hint}</p>
+          <div className="actions">
+            <span className="meta">Try again for half points.</span>
+            <button className="link" onClick={() => finish(0, miss.value)}>Show answer</button>
+          </div>
+        </div>
       )}
 
       {input.type === "line" && (

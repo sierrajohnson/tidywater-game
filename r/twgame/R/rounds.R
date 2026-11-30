@@ -1,6 +1,6 @@
 # Round generation. Every round is a plain list (JSON-safe) with:
 #   id, mode, topic, difficulty, seed, prompt, water, input, answer,
-#   explanation, code, reference
+#   explanation, code, reference, hint
 # The app scores answers in TypeScript using answer$value + answer$tolerance
 # (or answer$value as the correct choice/text/function), so bank rounds play without webR.
 # Keep in sync with app/src/types.ts.
@@ -41,6 +41,8 @@ new_round <- function(mode = "gut_check", topic = NULL, difficulty = 1L, seed = 
     code_it = round_code_it(topic, difficulty),
     mystery = round_mystery(difficulty)
   )
+  # hint: {text, choices} from the docs, for a second try in learning games; NULL when none.
+  if (is.null(body$hint)) body["hint"] <- list(NULL)
   c(
     list(
       id = sprintf("%s-%s-%d-%d", mode, topic, difficulty, seed),
@@ -87,14 +89,16 @@ round_which_function <- function(topic, difficulty) {
       if (length(fakes) > 1) "s" else ""
     ))
   }
+  choices <- sample(c(s$answer, distractors))
   list(
     prompt = s$prompt,
     water = NULL,
-    input = list(type = "choice", choices = sample(c(s$answer, distractors))),
+    input = list(type = "choice", choices = choices),
     answer = list(value = s$answer),
     explanation = explain,
     code = sprintf("?%s", s$answer),
-    reference = list(fn = s$answer, url = help_url(s$answer))
+    reference = list(fn = s$answer, url = help_url(s$answer)),
+    hint = list(text = NULL, choices = fn_choice_hints(choices, s$answer))
   )
 }
 

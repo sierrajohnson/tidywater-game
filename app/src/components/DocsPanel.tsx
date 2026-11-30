@@ -4,6 +4,7 @@ import type { FnHelp } from "../types";
 interface Props {
   rReady: boolean;
   initial: string; // function shown when the panel opens ("" = none)
+  startOpen?: boolean;
   getHelp: (fn: string) => Promise<FnHelp>;
   listHelpFns: () => Promise<string[]>;
 }
@@ -12,8 +13,8 @@ interface Props {
 const helpCache = new Map<string, FnHelp>();
 let fnList: string[] | null = null;
 
-export default function DocsPanel({ rReady, initial, getHelp, listHelpFns }: Props) {
-  const [open, setOpen] = useState(false);
+export default function DocsPanel({ rReady, initial, startOpen = false, getHelp, listHelpFns }: Props) {
+  const [open, setOpen] = useState(startOpen);
   const [fns, setFns] = useState<string[]>(fnList ?? []);
   const [query, setQuery] = useState(initial);
   const [help, setHelp] = useState<FnHelp | null>(null);

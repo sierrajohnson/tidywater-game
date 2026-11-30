@@ -1,5 +1,7 @@
 import { total } from "../game/challenge";
+import { hasPlayed } from "../game/levels";
 import { bugReportUrl } from "../game/report";
+import GamePreview from "./GamePreview";
 import { FUN_GAMES, GAMES, LEARN_GAMES, gameLength, type Challenge, type Difficulty, type GameType, type LearnGame, type Tier } from "../types";
 
 interface Props {
@@ -38,7 +40,7 @@ export default function Home(props: Props) {
               : `${challenge.players.length} players challenged you`}
           </strong>
           <span>
-            {GAMES[challenge.game].icon} {GAMES[challenge.game].label} · {challenge.tier} · best{" "}
+            {GAMES[challenge.game].label} · {challenge.tier} · best{" "}
             {Math.max(...challenge.players.map((p) => total(p.points)))}/{100 * challenge.roundIds.length}
           </span>
           {challengeStatus && <span className="meta">{challengeStatus}</span>}
@@ -60,7 +62,7 @@ export default function Home(props: Props) {
           const level = levels[g];
           return (
             <div key={g} className="card game-card learn">
-              <span className="game-icon" aria-hidden="true">{info.icon}</span>
+              <GamePreview game={g} />
               <div className="game-body">
                 <strong>{info.label}</strong>
                 <span>{info.blurb}</span>
@@ -73,7 +75,7 @@ export default function Home(props: Props) {
                   </em>
                 </div>
                 <button className="primary" disabled={blocked(g)} onClick={() => onStart(g, null)}>
-                  {waitLabel(g) ?? `Play ${rounds(g)}`}
+                  {waitLabel(g) ?? (hasPlayed(g) ? `Continue: next ${rounds(g)}` : `Start: ${rounds(g)}`)}
                 </button>
               </div>
             </div>
@@ -90,7 +92,7 @@ export default function Home(props: Props) {
           const wait = waitLabel(g);
           return (
             <div key={g} className="card game-card fun">
-              <span className="game-icon" aria-hidden="true">{info.icon}</span>
+              <GamePreview game={g} />
               <div className="game-body">
                 <strong>{info.label}</strong>
                 <span>{info.blurb}</span>

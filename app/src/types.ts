@@ -46,6 +46,13 @@ export interface Round {
   explanation: string;
   code: string;
   reference: { fn: string; url: string };
+  hint: RoundHint | null; // docs-based hint for a second try (learning games)
+}
+
+/** What the docs say, shown after a wrong first answer: per wrong choice, or general text. */
+export interface RoundHint {
+  text: string | null;
+  choices: Record<string, string> | null;
 }
 
 export interface CodeCheck {
@@ -68,6 +75,7 @@ export interface HistoryRecord {
   difficulty: Difficulty;
   points: number;
   at: string; // ISO timestamp
+  fn?: string; // round.reference.fn (missing in records from before practice reports)
 }
 
 export interface ProgressRow {
@@ -117,7 +125,6 @@ export const MODE_LABELS: Record<Mode, string> = {
 
 interface GameInfo {
   label: string;
-  icon: string;
   blurb: string;
   modes: Mode[]; // round modes dealt in this game
   needsR?: boolean;
@@ -135,7 +142,6 @@ export const GAMES: { [K in FunGame]: FunInfo } & { [K in LearnGame]: LearnInfo 
   gut_check: {
     kind: "fun",
     label: "Gut check",
-    icon: "🎯",
     blurb: "Drop a pin on the number line. No code, just instinct.",
     modes: ["gut_check"],
     tiers: {
@@ -146,7 +152,6 @@ export const GAMES: { [K in FunGame]: FunInfo } & { [K in LearnGame]: LearnInfo 
   mystery: {
     kind: "fun",
     label: "Mystery function",
-    icon: "🕵️",
     blurb: "Find the hidden function in 6 guesses. Each guess shows what matches.",
     modes: ["mystery"],
     tiers: {
@@ -157,7 +162,6 @@ export const GAMES: { [K in FunGame]: FunInfo } & { [K in LearnGame]: LearnInfo 
   functions: {
     kind: "learn",
     label: "Function practice",
-    icon: "🧩",
     blurb: "Pick the right function and fill in the missing code.",
     modes: ["which_function", "fill_blank"],
     levels: ["Everyday tasks, pick from 3", "Look-alikes and near-misses", "Obscure functions; type it yourself"],
@@ -165,7 +169,6 @@ export const GAMES: { [K in FunGame]: FunInfo } & { [K in LearnGame]: LearnInfo 
   code_it: {
     kind: "learn",
     label: "Code it",
-    icon: "⌨️",
     blurb: "Write and run real tidywater code, with the docs at hand. Needs R loaded.",
     modes: ["code_it"],
     levels: ["Starter code given", "Blank editor", "Multi-step problems"],

@@ -70,7 +70,18 @@ button.wrong { border-color: var(--miss); outline: 2px solid var(--miss); }
 .card.game-card { flex-direction: row; gap: 12px; padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); }
 .game-card.learn { border-left: 4px solid var(--accent); }
 .game-card.fun { border-left: 4px solid var(--close); }
-.card .game-icon { font-size: 1.8rem; color: inherit; line-height: 1; flex: none; width: 2.6rem; height: 2.6rem; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--bg); }
+.game-preview { flex: none; display: block; }
+.summary-tag { display: flex; align-items: center; gap: 10px; }
+.hint-box { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--card); border-left: 4px solid var(--close); display: flex; flex-direction: column; gap: 6px; }
+.hint-box p { margin: 0; }
+.hint-box .actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
+.practice-report { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--border); }
+.practice-report h3 { margin: 0 0 4px; }
+.practice-report h4 { margin: 12px 0 4px; }
+.practice-report h4.know { color: var(--good); }
+.practice-report h4.practice { color: var(--close); }
+.practice-report ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.practice-report a { font-size: 0.85rem; }
 .game-body { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
 .game-body > strong { font-size: 1.05rem; }
 .game-body > button { align-self: flex-start; }

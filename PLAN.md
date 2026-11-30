@@ -38,13 +38,15 @@ app/src/
   game/challenge.ts  challenge links (encode/decode, round id parsing)
   game/levels.ts     learn-game level tracking
   game/report.ts     "Report a bug" → prefilled GitHub issue with the current question
+  game/practice.ts   "What I know" report: skills from history, judged on recent tries
   game/storage.ts    HistoryStore (localStorage now)
-  components/        Home, Play, Summary, Stats, WaterTable, NumberLine, Mystery, CodeEditor, DocsPanel
+  components/        Home, Play, Summary, Stats, WaterTable, NumberLine, Mystery, CodeEditor, DocsPanel, GamePreview, PracticeReport
   types.ts           Round / ProgressRow shapes; must match r/twgame/R/rounds.R
 ```
 
 ### Round contract (R list → JSON → `Round` in `types.ts`)
-`id, mode, topic, difficulty, seed, prompt, water, input, answer, explanation, code, reference`
+`id, mode, topic, difficulty, seed, prompt, water, input, answer, explanation, code, reference, hint`
+- `hint`: `{text, choices}` from the docs (`help.R`: argument descriptions, help-page titles, `slotNames()`), or null. Learning games show it after a wrong first answer and allow one more try at half points (`RETRY_FACTOR` in `score.ts`). Which function? / fill-blank function rounds give a hint per wrong choice
 - `input`: `choice {choices, snippet?}` · `text {snippet}` · `number {unit, min, max, step}` · `line {unit, min, max, step, markers}` · `code {setup, starter, unit}` · `mystery {max_guesses, catalog}`
 - `answer`: `{value}` for choice/text/mystery; `{value, unit, tolerance: {relative, full, zero, curve}}` for line/number/code (`curve`: "linear" or "exp")
 - Code rounds: `code` is the solution; `check_code(setup, solution, code)` returns `{ran, value, feedback}` and the app scores `value`.
@@ -113,6 +115,13 @@ App tiers: Gut check Easy = level 1, Hard = levels 2–3; Mystery Easy = levels 
 - [x] Code it docs panel (help pages from webR's tidywater; verified in browser)
 - [x] "Report a bug" link on Home and every question (prefilled GitHub issue: round id, prompt, choices/snippet, answers)
 - [ ] Shared challenge leaderboards: deferred, see "Later: shared challenge scores"
+
+### Phase 1e — Keep learning (2026-11-30)
+- [x] Game icons are small drawings of each game screen (`GamePreview.tsx`), not emojis
+- [x] Learning games: "Continue: next 5 rounds" on Home; summary offers "Keep going" and a "What I know" report (know / practice, with docs links)
+- [x] Wrong first answer in a learning game: hint from the docs, one more try for half points; Code it opens the docs on the needed function after a failed try
+- [x] History records the round's function (`fn`) so the report can group by skill
+- [ ] "Practice my weak spots" button that deals rounds for skills in the practice list
 
 ### Later: shared challenge scores (not started)
 Today each link carries the scores of whoever passed it on; a friend only sees scores in the link they opened. A shared pool needs a place every player reads and writes. Keep the site on GitHub Pages and use a hosted database the browser calls directly.

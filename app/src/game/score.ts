@@ -35,6 +35,9 @@ export function scoreRound(round: Round, response: string | number): number {
   return Math.round((100 * (tol.zero - err)) / (tol.zero - tol.full));
 }
 
+/** Learning games: a right answer on the second try (after a docs hint) is worth this share. */
+export const RETRY_FACTOR = 0.5;
+
 export function normalizeText(s: string): string {
   return s
     .trim()

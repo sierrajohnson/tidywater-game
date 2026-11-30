@@ -102,7 +102,7 @@ App tiers: Gut check Easy = level 1, Hard = levels 2–3; Mystery Easy = levels 
 - [x] `check_code()` grading with hints (missing/extra/wrong arguments, wrong function, missing `@slot`); 3 tries, later tries worth less
 - [x] Verified in the browser: every mode, challenge round-trip, Code it in webR, phone width
 - [ ] Fill in the blank has only 8–12 templates per level: add more
-- [ ] Live online rooms (needs a backend, e.g. Supabase/Firebase; ask before adding)
+- [ ] Live online rooms (needs a backend; build on "Later: shared challenge scores")
 - [ ] `setTimeLimit()` guard on player code is untested in webR; an infinite loop may hang the R worker
 
 ### Phase 1d — Learn vs fun (2026-11-30)
@@ -112,7 +112,26 @@ App tiers: Gut check Easy = level 1, Hard = levels 2–3; Mystery Easy = levels 
 - [x] Mystery: 1 round, no clue
 - [x] Code it docs panel (help pages from webR's tidywater; verified in browser)
 - [x] "Report a bug" link on Home and every question (prefilled GitHub issue: round id, prompt, choices/snippet, answers)
-- [ ] Shared challenge leaderboards (everyone's scores without forwarding links) need a backend (e.g. Supabase); ask before adding
+- [ ] Shared challenge leaderboards: deferred, see "Later: shared challenge scores"
+
+### Later: shared challenge scores (not started)
+Today each link carries the scores of whoever passed it on; a friend only sees scores in the link they opened. A shared pool needs a place every player reads and writes. Keep the site on GitHub Pages and use a hosted database the browser calls directly.
+
+| Option | Notes |
+|---|---|
+| **Supabase (preferred)** | Postgres + REST API; free tier is plenty. `@supabase/supabase-js` (~50 KB) or plain `fetch` (no new dependency). Row-level security fits "anyone can add, nobody can edit" |
+| Firebase Firestore | Also free at this scale; heavier client, Google project to manage |
+| Cloudflare Worker + D1 | Own function code; allows server-side re-scoring (anti-cheat) |
+
+Design (Supabase):
+- [ ] Tables: `challenges (id, game, tier, round_ids, created_at)`, `scores (challenge_id, name, points[], guesses[], created_at)`
+- [ ] Row-level security: public read and insert only, no update/delete; checks for name ≤ 24 chars and 0–100 points per round
+- [ ] `game/leaderboard.ts` next to `challenge.ts`: Share creates the challenge if new, inserts your score, copies a short link (`#c=<id>`); opening a link loads rounds + all scores; Summary shows the full board (optionally live)
+- [ ] Fallback: database unreachable → today's self-contained link; old links keep working; the game still plays offline
+- [ ] Person: create the Supabase project; put the public project URL and anon key in build env vars (`VITE_…`); the key is public by design, RLS protects the data. Optional cleanup of old challenges
+- [ ] Ask before adding `@supabase/supabase-js` (or use `fetch`)
+
+Trade-offs: scores are computed in the browser, so they can be faked (fine among friends; re-scoring needs the Worker option). Names would be stored by a third party and visible to anyone with the link, so the Phase 5 privacy statement must say so. Effort ~1 day.
 
 ### Phase 2 — Content and feel
 - [ ] Review every explanation string and tolerance with a water-chemistry eye (gut-check `zero` distances especially)

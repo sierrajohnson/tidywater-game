@@ -3,62 +3,141 @@ round_fields <- c(
   "input", "answer", "explanation", "code", "reference"
 )
 
-test_that("every mode/topic/difficulty generates a complete round", {
-  for (mode in names(round_modes)) {
-    for (topic in round_modes[[mode]]) {
-      for (difficulty in 1:3) {
-        r <- new_round(mode, topic, difficulty, seed = 42)
-        expect_named(r, round_fields, ignore.order = TRUE)
-        expect_true(nzchar(r$prompt))
-        if (r$input$type == "number") {
-          expect_true(is.finite(r$answer$value), info = r$id)
-          expect_true(r$answer$value >= r$input$min && r$answer$value <= r$input$max, info = r$id)
-        } else {
-          expect_true(r$answer$value %in% r$input$choices, info = r$id)
-          expect_equal(anyDuplicated(r$input$choices), 0L, info = r$id)
+test_that("every mode/level/topic generates a complete round", {
+  for (mode in round_mode_names) {
+    for (difficulty in 1:3) {
+      topics <- mode_topics(mode, difficulty)
+      expect_true(length(topics) > 0, info = paste(mode, difficulty))
+      for (topic in topics) {
+        for (seed in 1:3) {
+          r <- new_round(mode, topic, difficulty, seed = seed)
+          expect_named(r, round_fields, ignore.order = TRUE)
+          expect_true(nzchar(r$prompt), info = r$id)
+          type <- r$input$type
+          if (type == "line") {
+            expect_true(is.finite(r$answer$value), info = r$id)
+            expect_true(r$answer$value >= r$input$min && r$answer$value <= r$input$max, info = r$id)
+            expect_equal(r$answer$tolerance$curve, "exp")
+          } else if (type == "code") {
+            expect_true(is.finite(r$answer$value), info = r$id)
+            expect_true(nzchar(r$input$setup) && nzchar(r$input$starter), info = r$id)
+          } else if (type == "choice") {
+            expect_true(r$answer$value %in% r$input$choices, info = r$id)
+            expect_equal(anyDuplicated(r$input$choices), 0L, info = r$id)
+          } else if (type == "text") {
+            expect_true(grepl("____", r$input$snippet, fixed = TRUE), info = r$id)
+          } else if (type == "mystery") {
+            fns <- vapply(r$input$catalog, `[[`, "", "fn")
+            expect_true(r$answer$value %in% fns, info = r$id)
+          } else {
+            fail(paste("unknown input type", type))
+          }
         }
       }
     }
   }
 })
 
+test_that("levels use different content", {
+  for (mode in c("gut_check", "code_it")) {
+    expect_length(intersect(mode_topics(mode, 1), mode_topics(mode, 3)), 0)
+  }
+  ans <- function(d) unique(vapply(1:40, function(s) new_round("which_function", difficulty = d, seed = s)$answer$value, ""))
+  # A few everyday functions come back at level 3 with an unusual task (e.g. CCPP), but rarely.
+  expect_lt(length(intersect(ans(1), ans(3))), 0.25 * length(ans(3)))
+})
+
 test_that("same seed gives the same round", {
-  expect_identical(new_round("call_it", "ph", 2, seed = 7), new_round("call_it", "ph", 2, seed = 7))
-  expect_identical(new_round("hit_target", seed = 99), new_round("hit_target", seed = 99))
+  expect_identical(new_round("gut_check", "ph", 1, seed = 7), new_round("gut_check", "ph", 1, seed = 7))
+  expect_identical(new_round("which_function", seed = 99), new_round("which_function", seed = 99))
 })
 
-test_that("scenario answers are real tidywater functions, not _df/_chain", {
+test_that("catalog, scenarios and decoys are consistent", {
   exported <- getNamespaceExports("tidywater")
-  expect_true(all(scenarios$answer %in% exported))
-  expect_false(any(grepl("_(df|chain)$", scenarios$answer)))
+  expect_true(all(fn_catalog$fn %in% exported))
+  expect_false(any(grepl("_(df|chain|once)$", fn_catalog$fn)))
+  expect_true(all(scenarios$answer %in% fn_catalog$fn))
+  expect_false(any(fake_fns$fn %in% exported))
+  expect_equal(anyDuplicated(scenarios$prompt), 0L)
+  for (d in 1:3) expect_true(any(fn_catalog$level == d))
 })
 
-test_that("hit_target pH answer reaches the target", {
-  for (seed in 1:10) {
-    r <- new_round("hit_target", "ph", 1, seed = seed)
-    set.seed(seed)
-    # Rebuild the water from the round's own code and dose it with the answer.
-    env <- new.env()
-    eval(parse(text = strsplit(r$code, "\n")[[1]][1]), envir = env)
-    target <- as.numeric(sub(".*pH ([0-9.]+)\\?$", "\\1", r$prompt))
-    chem <- sub('.*chemical = "([a-z0-9]+)".*', "\\1", r$code)
-    w <- suppressWarnings(do.call(
-      tidywater::chemdose_ph,
-      c(list(env$water), stats::setNames(list(r$answer$value), chem))
-    ))
-    expect_equal(w@ph, target, tolerance = 0.1, info = r$id)
+test_that("level 2 which_function decoys are look-alikes; level 3 can include fakes", {
+  r <- new_round("which_function", "ph", 2, seed = 1)
+  ans <- fn_catalog[fn_catalog$fn == r$answer$value, ]
+  others <- fn_catalog[fn_catalog$fn %in% setdiff(r$input$choices, r$answer$value), ]
+  expect_true(any(others$family == ans$family | others$target == ans$target))
+  fakes <- unlist(lapply(1:30, function(s) {
+    x <- new_round("which_function", difficulty = 3, seed = s)
+    intersect(x$input$choices, fake_fns$fn)
+  }))
+  expect_true(length(fakes) > 0)
+})
+
+test_that("fill-in-the-blank snippets run once filled", {
+  env <- new.env(parent = globalenv())
+  env$water <- suppressWarnings(tidywater::define_water(
+    ph = 7.5, temp = 20, alk = 80, tot_hard = 100, ca = 30, mg = 8, na = 20, k = 5,
+    cl = 30, so4 = 40, toc = 3, doc = 2.7, uv254 = 0.08, br = 50
+  ))
+  env$w1 <- env$water
+  env$w2 <- suppressWarnings(tidywater::define_water(ph = 8.2, temp = 15, alk = 150, tot_hard = 150, toc = 2, doc = 1.8, uv254 = 0.05))
+  for (t in blank_templates) {
+    code <- sub("____", t$answer, t$snippet, fixed = TRUE)
+    expect_no_error(quiet(eval(parse(text = code), envir = new.env(parent = env))), message = code)
+    expect_false(t$answer %in% c(t$far, t$near), info = code)
   }
 })
 
+test_that("mystery catalog n_args come from tidywater", {
+  r <- new_round("mystery", difficulty = 1, seed = 2)
+  entry <- Filter(function(x) x$fn == "solvedose_ph", r$input$catalog)[[1]]
+  expect_equal(entry$n_args, length(formals(tidywater::solvedose_ph)))
+  expect_false(is.null(r$input$clue))
+  expect_null(new_round("mystery", difficulty = 3, seed = 2)$input$clue)
+})
+
+test_that("check_code accepts the solution and explains mistakes", {
+  for (topic in mode_topics("code_it", 3)) {
+    r <- new_round("code_it", topic, 3, seed = 5)
+    res <- check_code(r$input$setup, r$code, r$code)
+    expect_true(res$ran, info = r$id)
+    expect_equal(res$value, r$answer$value, tolerance = 1e-3, info = r$id)
+    expect_length(res$feedback, 0)
+  }
+
+  r <- new_round("code_it", "ph", 1, seed = 3)
+  chem <- sub(".*chemdose_ph\\(water, ([a-z0-9]+) = .*", "\\1", r$code)
+  wrong_dose <- check_code(r$input$setup, r$code, sprintf("out <- chemdose_ph(water, %s = 1)\nout@ph", chem))
+  expect_match(unlist(wrong_dose$feedback), "`.+` is 1 but the task needs", all = FALSE)
+
+  wrong_fn <- check_code(r$input$setup, r$code, sprintf("out <- chemdose_toc(water, %s = 1)\nout@toc", chem))
+  expect_match(unlist(wrong_fn$feedback), "needs chemdose_ph\\(\\); you used chemdose_toc\\(\\)", all = FALSE)
+
+  water_out <- check_code(r$input$setup, r$code, sub("\nout@ph", "\nout", r$code, fixed = TRUE))
+  expect_null(water_out$value)
+  expect_match(unlist(water_out$feedback), "whole water object", all = FALSE)
+
+  bad <- check_code(r$input$setup, r$code, "chemdose_ph(water,")
+  expect_false(bad$ran)
+  err <- check_code(r$input$setup, r$code, "stop('boom')")
+  expect_match(unlist(err$feedback), "boom", all = FALSE)
+})
+
 test_that("js_call round-trips JSON and blocks other functions", {
-  out <- jsonlite::fromJSON(js_call("new_round", '{"mode":"call_it","topic":"alk","seed":3}'))
-  expect_equal(out$mode, "call_it")
+  out <- jsonlite::fromJSON(js_call("new_round", '{"mode":"gut_check","topic":"alk","seed":3}'))
+  expect_equal(out$mode, "gut_check")
   expect_equal(out$topic, "alk")
   expect_error(js_call("system", '{"command":"echo"}'), "not callable")
+  r <- new_round("code_it", "toc", 1, seed = 4)
+  res <- jsonlite::fromJSON(js_call("check_code", jsonlite::toJSON(
+    list(setup = r$input$setup, solution = r$code, code = r$code), auto_unbox = TRUE
+  )))
+  expect_true(res$ran)
 })
 
 test_that("summarize_progress groups by mode and topic", {
-  h <- data.frame(mode = c("call_it", "call_it", "hit_target"), topic = c("ph", "ph", "alk"), points = c(100, 50, 90))
+  h <- data.frame(mode = c("gut_check", "gut_check", "mystery"), topic = c("ph", "ph", "function"), points = c(100, 50, 90))
   s <- summarize_progress(h)
   expect_length(s, 2)
   expect_equal(s[[1]]$n, 2)

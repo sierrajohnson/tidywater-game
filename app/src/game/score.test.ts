@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Round, Tolerance } from "../types";
-import { scoreRound } from "./score";
+import { mysteryTiles, scoreRound } from "./score";
 
 const base = {
   id: "t",
-  mode: "call_it",
+  mode: "gut_check",
   topic: "ph",
   difficulty: 1,
   seed: 1,
@@ -91,5 +91,58 @@ describe("invalid input", () => {
 
   it("scores 0 when the round has no tolerance", () => {
     expect(scoreRound(numberRound(2), 2)).toBe(0);
+  });
+});
+
+describe("number line (exp curve)", () => {
+  const r: Round = {
+    ...base,
+    input: { type: "line", unit: "", min: 3, max: 12, step: 0.05, markers: [] },
+    answer: { value: 7, tolerance: { relative: false, full: 0.1, zero: 1.5, curve: "exp" } },
+  };
+
+  it("gives full credit within tolerance.full", () => {
+    expect(scoreRound(r, 7.1)).toBe(100);
+  });
+
+  it("decays with distance but stays above 0 near tolerance.zero", () => {
+    const near = scoreRound(r, 7.5);
+    const far = scoreRound(r, 8.5);
+    expect(near).toBeGreaterThan(far);
+    expect(far).toBe(5);
+    expect(scoreRound(r, 12)).toBe(0);
+  });
+});
+
+describe("text rounds", () => {
+  const r: Round = { ...base, mode: "fill_blank", input: { type: "text", snippet: "x(____)" }, answer: { value: '"naoh"' } };
+
+  it("ignores quotes and spaces but not case", () => {
+    expect(scoreRound(r, "naoh")).toBe(100);
+    expect(scoreRound(r, " 'naoh' ")).toBe(100);
+    expect(scoreRound(r, "NaOH")).toBe(0);
+  });
+});
+
+describe("mystery rounds", () => {
+  const entry = { fn: "chemdose_ph", family: "chemdose", target: "pH", process: "chemical addition", returns: "water", n_args: 30 };
+  const r: Round = {
+    ...base,
+    mode: "mystery",
+    input: { type: "mystery", max_guesses: 6, catalog: [entry], clue: null, clue_after: null },
+    answer: { value: "chemdose_ph" },
+  };
+
+  it("scores fewer guesses higher", () => {
+    expect(scoreRound(r, "chemdose_ph")).toBe(100);
+    expect(scoreRound(r, "a,b,chemdose_ph")).toBe(67);
+    expect(scoreRound(r, "a,b,c,d,e,f")).toBe(0);
+  });
+
+  it("compares tiles", () => {
+    const t = mysteryTiles({ ...entry, fn: "chemdose_toc", target: "TOC", n_args: 9 }, entry);
+    expect(t.family).toBe("match");
+    expect(t.target).toBe("miss");
+    expect(t.n_args).toBe("higher");
   });
 });

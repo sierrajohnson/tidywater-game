@@ -19,7 +19,7 @@ const ARROW: Record<TileState, string> = { match: "", miss: "", higher: " ↑", 
 
 // Wordle-style: each guess shows which attributes match the hidden function.
 export default function Mystery({ round, onDone }: Props) {
-  const { catalog, max_guesses, clue, clue_after } = round.input;
+  const { catalog, max_guesses } = round.input;
   const answer = catalog.find((c) => c.fn === round.answer.value)!;
   const [guesses, setGuesses] = useState<MysteryEntry[]>([]);
   const [text, setText] = useState("");
@@ -27,7 +27,6 @@ export default function Mystery({ round, onDone }: Props) {
 
   const solved = guesses.some((g) => g.fn === answer.fn);
   const over = solved || guesses.length >= max_guesses;
-  const showClue = clue !== null && clue_after !== null && guesses.length >= clue_after;
 
   function guess() {
     const name = text.trim().replace(/\(\s*\)$/, "");
@@ -49,7 +48,6 @@ export default function Mystery({ round, onDone }: Props) {
 
   return (
     <div className="mystery">
-      {showClue && <p className="clue">Clue: {clue}</p>}
       <div className="mystery-grid" role="table" aria-label="Your guesses">
         <div className="mystery-row head" role="row">
           <span role="columnheader">Function</span>

@@ -1,4 +1,4 @@
-import { MODES, type Challenge, type Difficulty, type Mode } from "../types";
+import { FUN_GAMES, MODE_LABELS, type Challenge, type Difficulty, type FunGame, type Mode, type Tier } from "../types";
 
 // Challenge links: the whole challenge (rounds + everyone's scores) lives in the URL
 // fragment, so no server is needed. Round ids encode mode-topic-level-seed, so a
@@ -7,12 +7,25 @@ import { MODES, type Challenge, type Difficulty, type Mode } from "../types";
 
 const MAX_PLAYERS = 12;
 
+interface WirePlayer {
+  n: string;
+  s: number[];
+  g?: (number | null)[];
+}
 interface Wire {
-  v: 1;
-  m: Mode;
-  d: Difficulty;
+  v: 2;
+  g: FunGame;
+  t: Tier;
   r: string[];
-  p: { n: string; s: number[]; g?: (number | null)[] }[];
+  p: WirePlayer[];
+}
+// Links shared before games had tiers: mode + level 1-3.
+interface WireV1 {
+  v: 1;
+  m: string;
+  d: number;
+  r: string[];
+  p: WirePlayer[];
 }
 
 function toBase64Url(text: string): string {
@@ -29,9 +42,9 @@ function fromBase64Url(s: string): string {
 
 export function encodeChallenge(c: Challenge): string {
   const wire: Wire = {
-    v: 1,
-    m: c.mode,
-    d: c.difficulty,
+    v: 2,
+    g: c.game,
+    t: c.tier,
     r: c.roundIds,
     p: c.players.slice(-MAX_PLAYERS).map((p) => ({
       n: p.name.slice(0, 24),
@@ -44,13 +57,24 @@ export function encodeChallenge(c: Challenge): string {
 
 export function decodeChallenge(code: string): Challenge | null {
   try {
-    const w = JSON.parse(fromBase64Url(code)) as Wire;
-    if (w.v !== 1 || !(w.m in MODES) || ![1, 2, 3].includes(w.d) || !Array.isArray(w.r) || !Array.isArray(w.p)) {
+    const w = JSON.parse(fromBase64Url(code)) as Wire | WireV1;
+    let game: FunGame;
+    let tier: Tier;
+    if (w.v === 2) {
+      game = w.g;
+      tier = w.t;
+    } else if (w.v === 1) {
+      game = w.m as FunGame;
+      tier = w.d === 1 ? "easy" : "hard";
+    } else {
+      return null;
+    }
+    if (!FUN_GAMES.includes(game) || !["easy", "hard"].includes(tier) || !Array.isArray(w.r) || !Array.isArray(w.p)) {
       return null;
     }
     return {
-      mode: w.m,
-      difficulty: w.d,
+      game,
+      tier,
       roundIds: w.r.map(String),
       players: w.p.map((p) => ({
         name: String(p.n).slice(0, 24),
@@ -77,7 +101,7 @@ export function readChallengeFromUrl(): Challenge | null {
 /** Parse "mode-topic-level-seed" so a round can be rebuilt with new_round(). */
 export function parseRoundId(id: string): { mode: Mode; topic: string; difficulty: Difficulty; seed: number } | null {
   const m = /^([a-z_]+)-([a-z_]+)-([123])-(\d+)$/.exec(id);
-  if (!m || !(m[1] in MODES)) return null;
+  if (!m || !(m[1] in MODE_LABELS)) return null;
   return { mode: m[1] as Mode, topic: m[2], difficulty: Number(m[3]) as Difficulty, seed: Number(m[4]) };
 }
 

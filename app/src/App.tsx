@@ -5,28 +5,59 @@ import Stats from "./components/Stats";
 import Summary from "./components/Summary";
 import { findInBank, loadBank, nextTopic, pickFromBank, roundKey } from "./game/bank";
 import { parseRoundId, readChallengeFromUrl, total } from "./game/challenge";
+import { getLevel, nextLevel, setLevel } from "./game/levels";
 import { localHistory } from "./game/storage";
 import { callR, startR, type RStatus } from "./r/webr";
-import { gameLength, type Bank, type Challenge, type CodeCheck, type Difficulty, type Mode, type Round, type RoundResult } from "./types";
+import {
+  GAMES,
+  LEARN_GAMES,
+  gameLength,
+  type Bank,
+  type Challenge,
+  type CodeCheck,
+  type Difficulty,
+  type FnHelp,
+  type GameType,
+  type LearnGame,
+  type Mode,
+  type Round,
+  type RoundResult,
+  type Tier,
+} from "./types";
 
 type Screen = "home" | "play" | "summary" | "stats";
 
-interface Game {
-  mode: Mode;
-  difficulty: Difficulty;
+export interface Game {
+  type: GameType;
+  tier: Tier | null; // fun games: chosen by the player
+  level: Difficulty | null; // learning games: tracked by the app
   length: number;
   rounds: Round[]; // rounds dealt so far (all of them up front for a challenge)
   pos: number; // round on screen
   results: RoundResult[];
   challenge: Challenge | null;
+  levelChange: { from: Difficulty; to: Difficulty } | null; // set when a learning game ends
+}
+
+function pick<T>(xs: T[]): T {
+  return xs[Math.floor(Math.random() * xs.length)];
+}
+
+function readLevels(): Record<LearnGame, Difficulty> {
+  return Object.fromEntries(LEARN_GAMES.map((g) => [g, getLevel(g)])) as Record<LearnGame, Difficulty>;
+}
+
+/** "Gut check · hard" or "Code it · level 2". */
+export function gameTag(game: Pick<Game, "type" | "tier" | "level">): string {
+  const label = GAMES[game.type].label;
+  return game.tier ? `${label} · ${game.tier}` : `${label} · level ${game.level}`;
 }
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>("home");
-  const [mode, setMode] = useState<Mode>("gut_check");
-  const [difficulty, setDifficulty] = useState<Difficulty>(1);
   const [bank, setBank] = useState<Bank | null>(null);
   const [game, setGame] = useState<Game | null>(null);
+  const [levels, setLevels] = useState(readLevels);
   const [rStatus, setRStatus] = useState<RStatus>("idle");
   const [rDetail, setRDetail] = useState<string>("");
   const [error, setError] = useState<string>("");
@@ -63,12 +94,11 @@ export default function App() {
     if (!challenge || !bank) return;
     let cancelled = false;
     const missing = challenge.roundIds.filter((id) => !findInBank(bank, id));
-    const needsR = missing.length > 0 || challenge.mode === "code_it";
-    if (needsR && !rReady) {
+    if (missing.length > 0 && !rReady) {
       setChallengeStatus(
         rStatus === "error"
           ? "R failed to load, so this challenge can't be rebuilt."
-          : `Waiting for R to load${missing.length ? ` (rebuilds ${missing.length} round${missing.length > 1 ? "s" : ""})` : ""}…`,
+          : `Waiting for R to load (rebuilds ${missing.length} round${missing.length > 1 ? "s" : ""})…`,
       );
       return;
     }
@@ -99,10 +129,17 @@ export default function App() {
     };
   }, [challenge, bank, rReady, rStatus]);
 
-  async function dealRound(m: Mode, d: Difficulty, played: Round[]): Promise<Round | null> {
+  async function dealRound(type: GameType, tier: Tier | null, level: Difficulty | null, played: Round[]): Promise<Round | null> {
+    const info = GAMES[type];
+    // Mixed games (Function practice) alternate round modes: use the one dealt least so far.
+    const count = (m: Mode) => played.filter((r) => r.mode === m).length;
+    const fewest = Math.min(...info.modes.map(count));
+    const m = pick(info.modes.filter((x) => count(x) === fewest));
+    const d: Difficulty = level ?? (info.kind === "fun" && tier ? pick(info.tiers[tier].levels) : 1);
+
     let r: Round | null = null;
     const inGame = new Set(played.map(roundKey));
-    const topic = bank ? nextTopic(bank, m, d, played) : undefined;
+    const topic = bank ? nextTopic(bank, m, d, played.filter((x) => x.mode === m)) : undefined;
     if (rReady) {
       setBusy(true);
       try {
@@ -126,30 +163,41 @@ export default function App() {
     return r;
   }
 
-  async function startGame(m: Mode, d: Difficulty) {
+  async function startGame(type: GameType, tier: Tier | null) {
     if (busy) return;
-    setMode(m);
-    setDifficulty(d);
     setError("");
-    const first = await dealRound(m, d, []);
+    const level = GAMES[type].kind === "learn" ? getLevel(type as LearnGame) : null;
+    const first = await dealRound(type, tier, level, []);
     if (!first) {
       setError("No rounds available yet.");
       return;
     }
-    setGame({ mode: m, difficulty: d, length: gameLength(m), rounds: [first], pos: 0, results: [], challenge: null });
+    setGame({
+      type,
+      tier,
+      level,
+      length: gameLength(type),
+      rounds: [first],
+      pos: 0,
+      results: [],
+      challenge: null,
+      levelChange: null,
+    });
     setScreen("play");
   }
 
   function playChallenge() {
     if (!challenge || !challengeRounds) return;
     setGame({
-      mode: challenge.mode,
-      difficulty: challenge.difficulty,
+      type: challenge.game,
+      tier: challenge.tier,
+      level: null,
       length: challengeRounds.length,
       rounds: challengeRounds,
       pos: 0,
       results: [],
       challenge,
+      levelChange: null,
     });
     dismissChallenge();
     setScreen("play");
@@ -177,17 +225,29 @@ export default function App() {
     });
   }
 
+  function finishGame(g: Game) {
+    let levelChange: Game["levelChange"] = null;
+    if (GAMES[g.type].kind === "learn" && g.level) {
+      const to = nextLevel(g.level, g.results.map((r) => r.points));
+      setLevel(g.type as LearnGame, to);
+      setLevels(readLevels());
+      levelChange = { from: g.level, to };
+    }
+    setGame({ ...g, levelChange });
+    setScreen("summary");
+  }
+
   async function next() {
     if (!game || busy) return;
     if (game.results.length >= game.length) {
-      setScreen("summary");
+      finishGame(game);
       return;
     }
     if (game.rounds.length > game.pos + 1) {
       setGame({ ...game, pos: game.pos + 1 }); // challenge: already dealt
       return;
     }
-    const r = await dealRound(game.mode, game.difficulty, game.rounds);
+    const r = await dealRound(game.type, game.tier, game.level, game.rounds);
     if (!r) {
       setError("No rounds available.");
       return;
@@ -200,6 +260,9 @@ export default function App() {
     if (round.input.type !== "code") throw new Error("Not a code round");
     return callR<CodeCheck>("check_code", { setup: round.input.setup, solution: round.code, code });
   }
+
+  const getHelp = (fn: string) => callR<FnHelp>("fn_help", { fn });
+  const listHelpFns = () => callR<string[]>("help_fns");
 
   const showing = game ? game.rounds[game.pos] : null;
   const shownIndex = game ? game.pos : 0;
@@ -217,14 +280,13 @@ export default function App() {
 
       {screen === "home" && (
         <Home
-          mode={mode}
-          difficulty={difficulty}
+          levels={levels}
           bankReady={bank !== null}
           rReady={rReady}
           busy={busy}
           challenge={challenge}
           challengeStatus={challengeStatus}
-          onStart={(m, d) => void startGame(m, d)}
+          onStart={(t, tier) => void startGame(t, tier)}
           onPlayChallenge={playChallenge}
           onDismissChallenge={dismissChallenge}
           onStats={() => setScreen("stats")}
@@ -234,6 +296,7 @@ export default function App() {
         <Play
           key={`${shownIndex}-${showing.id}`}
           round={showing}
+          tag={gameTag(game)}
           index={shownIndex}
           total={game.length}
           score={total(game.results.map((r) => r.points))}
@@ -241,6 +304,8 @@ export default function App() {
           busy={busy}
           rReady={rReady}
           checkCode={checkCode}
+          getHelp={getHelp}
+          listHelpFns={listHelpFns}
           onAnswered={recordAnswer}
           onNext={() => void next()}
           onHome={() => setScreen("home")}
@@ -248,10 +313,8 @@ export default function App() {
       )}
       {screen === "summary" && game && (
         <Summary
-          rounds={game.rounds}
-          results={game.results}
-          challenge={game.challenge}
-          onAgain={() => void startGame(game.mode, game.difficulty)}
+          game={game}
+          onAgain={() => void startGame(game.type, game.tier)}
           onHome={() => setScreen("home")}
         />
       )}

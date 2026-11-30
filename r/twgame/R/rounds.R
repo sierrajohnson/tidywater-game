@@ -101,9 +101,11 @@ round_which_function <- function(topic, difficulty) {
 # ---- Mystery function (Wordle style) -----------------------------------------
 # Guess the hidden function in 6 tries. Each guess shows how its attributes
 # compare (family, target, process, returns, number of arguments).
-# Level 1: common functions, clue shown from the start.
-# Level 2: regular functions, clue after 3 guesses.
-# Level 3: any function (mostly obscure), no clue.
+# No clue at any level (a clue made it too easy).
+# Level 1: a common function hidden among common + regular functions.
+# Level 2: a regular function among common + regular functions.
+# Level 3: an obscure function among every function.
+# The app's Easy tier plays levels 1-2, Hard plays level 3.
 
 mystery_max_guesses <- 6L
 
@@ -121,17 +123,13 @@ mystery_catalog <- function(max_level) {
 round_mystery <- function(difficulty) {
   pool <- fn_catalog$fn[fn_catalog$level == difficulty]
   answer <- pick(pool)
-  clues <- scenarios$prompt[scenarios$answer == answer]
-  clue <- if (length(clues)) pick(clues) else fn_title(answer)
   list(
     prompt = "Find the mystery tidywater function in 6 guesses.",
     water = NULL,
     input = list(
       type = "mystery",
       max_guesses = mystery_max_guesses,
-      catalog = mystery_catalog(if (difficulty == 3L) 3L else difficulty),
-      clue = if (difficulty == 3L) NULL else clue,
-      clue_after = c(0L, 3L, NA_integer_)[difficulty]
+      catalog = mystery_catalog(max(2L, difficulty))
     ),
     answer = list(value = answer),
     explanation = sprintf("%s(): %s.", answer, fn_title(answer)),

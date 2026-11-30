@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { scoreRound } from "../game/score";
-import { MODES, type ChallengePlayer, type CodeCheck, type Round } from "../types";
+import { bugReportUrl } from "../game/report";
+import type { ChallengePlayer, CodeCheck, FnHelp, Round } from "../types";
 import CodeEditor from "./CodeEditor";
 import Mystery from "./Mystery";
 import NumberLine from "./NumberLine";
@@ -8,6 +9,7 @@ import WaterTable from "./WaterTable";
 
 interface Props {
   round: Round;
+  tag: string; // e.g. "Gut check · hard"
   index: number; // 0-based position in the game
   total: number; // rounds in the game
   score: number; // points so far this game
@@ -15,6 +17,8 @@ interface Props {
   busy: boolean;
   rReady: boolean;
   checkCode: (code: string) => Promise<CodeCheck>;
+  getHelp: (fn: string) => Promise<FnHelp>;
+  listHelpFns: () => Promise<string[]>;
   onAnswered: (points: number, response: string | number) => void;
   onNext: () => void;
   onHome: () => void;
@@ -32,7 +36,7 @@ function Snippet({ code, fill }: { code: string; fill?: string }) {
 }
 
 export default function Play(props: Props) {
-  const { round, index, total, score, friends, busy, rReady, checkCode, onAnswered, onNext, onHome } = props;
+  const { round, tag, index, total, score, friends, busy, rReady, checkCode, getHelp, listHelpFns, onAnswered, onNext, onHome } = props;
   const [text, setText] = useState("");
   const [pin, setPin] = useState<number | null>(null);
   const [response, setResponse] = useState<string | number | null>(null);
@@ -57,7 +61,7 @@ export default function Play(props: Props) {
   return (
     <section className="play">
       <p className="meta">
-        {MODES[round.mode].label} · level {round.difficulty} · round {index + 1}/{total} · {score} pts
+        {tag} · round {index + 1}/{total} · {score} pts
       </p>
       <h2>{round.prompt}</h2>
       {round.water && <WaterTable water={round.water} />}
@@ -172,6 +176,8 @@ export default function Play(props: Props) {
           round={round as Round & { input: typeof input }}
           rReady={rReady}
           check={checkCode}
+          getHelp={getHelp}
+          listHelpFns={listHelpFns}
           onDone={(p, value) => finish(p, value ?? "")}
         />
       )}
@@ -213,6 +219,11 @@ export default function Play(props: Props) {
           </div>
         </div>
       )}
+      <p className="report">
+        <a href={bugReportUrl({ game: tag, round, response })} target="_blank" rel="noreferrer">
+          🐞 Report a problem with this question
+        </a>
+      </p>
     </section>
   );
 }

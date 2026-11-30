@@ -129,7 +129,7 @@ describe("mystery rounds", () => {
   const r: Round = {
     ...base,
     mode: "mystery",
-    input: { type: "mystery", max_guesses: 6, catalog: [entry], clue: null, clue_after: null },
+    input: { type: "mystery", max_guesses: 6, catalog: [entry] },
     answer: { value: "chemdose_ph" },
   };
 

@@ -1,11 +1,14 @@
 import { useState, type KeyboardEvent } from "react";
 import { scoreRound } from "../game/score";
-import type { CodeCheck, Round } from "../types";
+import type { CodeCheck, FnHelp, Round } from "../types";
+import DocsPanel from "./DocsPanel";
 
 interface Props {
   round: Round & { input: Extract<Round["input"], { type: "code" }> };
   rReady: boolean;
   check: (code: string) => Promise<CodeCheck>;
+  getHelp: (fn: string) => Promise<FnHelp>;
+  listHelpFns: () => Promise<string[]>;
   onDone: (points: number, value: number | null) => void;
 }
 
@@ -14,7 +17,7 @@ const TRY_FACTOR = [1, 0.7, 0.4];
 
 // Player writes R; webR runs it via twgame::check_code(), which returns the value
 // and hints. Up to 3 tries; later tries are worth less.
-export default function CodeEditor({ round, rReady, check, onDone }: Props) {
+export default function CodeEditor({ round, rReady, check, getHelp, listHelpFns, onDone }: Props) {
   const [code, setCode] = useState(round.input.starter);
   const [tries, setTries] = useState(0);
   const [result, setResult] = useState<CodeCheck | null>(null);
@@ -59,6 +62,12 @@ export default function CodeEditor({ round, rReady, check, onDone }: Props) {
     <div className="code-it">
       <p className="meta">Already run for you:</p>
       <pre className="code">{round.input.setup}</pre>
+      <DocsPanel
+        rReady={rReady}
+        initial={round.difficulty === 1 ? round.reference.fn : ""}
+        getHelp={getHelp}
+        listHelpFns={listHelpFns}
+      />
       <textarea
         className="editor"
         value={code}

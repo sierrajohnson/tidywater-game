@@ -4,7 +4,7 @@ import { ChannelType, WebR } from "webr";
 // twgame's js_call(), so the rest of the app never touches R objects.
 
 export type RStatus = "idle" | "loading" | "ready" | "error";
-export type RCallable = "new_round" | "summarize_progress" | "check_code" | "help_fns" | "fn_help";
+export type RCallable = "new_round" | "summarize_progress" | "check_code" | "help_fns" | "fn_help" | "explain_code";
 
 // TODO(Phase 3): replace network installs with a bundled package library
 // (rwasm::make_vfs_library + webr::mount) so first launch works offline.

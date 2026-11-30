@@ -33,13 +33,16 @@ fn_help <- function(fn) {
 
 # ---- Hints from the docs (shown after a wrong answer in learning games) ------
 
-# Parsed Rd help page for a tidywater function, or NULL.
+# Parsed Rd help page for a tidywater function, or NULL. Cached: explain_code() looks up many arguments.
+rd_cache <- new.env(parent = emptyenv())
 fn_rd <- function(fn) {
-  tryCatch({
+  if (exists(fn, envir = rd_cache, inherits = FALSE)) return(get(fn, envir = rd_cache))
+  rd <- tryCatch({
     path <- as.character(utils::help(fn, package = "tidywater", help_type = "text"))
-    if (!length(path)) return(NULL)
-    get(".getHelpFile", envir = asNamespace("utils"))(path[1])
+    if (!length(path)) NULL else get(".getHelpFile", envir = asNamespace("utils"))(path[1])
   }, error = function(e) NULL)
+  assign(fn, rd, envir = rd_cache)
+  rd
 }
 
 rd_tag <- function(x) {

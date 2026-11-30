@@ -18,6 +18,7 @@ import {
   type CodeCheck,
   type Difficulty,
   type FnHelp,
+  type Explanation,
   type GameType,
   type LearnGame,
   type Mode,
@@ -307,6 +308,7 @@ export default function App() {
 
   const getHelp = (fn: string) => callR<FnHelp>("fn_help", { fn });
   const listHelpFns = () => callR<string[]>("help_fns");
+  const explain = (code: string) => callR<Explanation>("explain_code", { code });
 
   const showing = game ? game.rounds[game.pos] : null;
   const shownIndex = game ? game.pos : 0;
@@ -353,6 +355,7 @@ export default function App() {
           checkCode={checkCode}
           getHelp={getHelp}
           listHelpFns={listHelpFns}
+          explain={explain}
           onAnswered={recordAnswer}
           onNext={() => void next()}
           onHome={() => setScreen("home")}

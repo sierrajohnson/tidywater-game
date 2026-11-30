@@ -178,3 +178,30 @@ test_that("summarize_progress groups by mode and topic", {
   expect_length(summarize_progress(list()), 0)
   expect_equal(js_call("summarize_progress", '{"history":[]}'), "[]")
 })
+
+test_that("explain_code covers every round's code with used arguments and chemistry", {
+  expect_true(all(fn_catalog$fn %in% names(fn_chemistry)))
+  for (mode in round_mode_names) {
+    for (d in 1:3) {
+      for (topic in mode_topics(mode, d)) {
+        r <- new_round(mode, topic, d, seed = 2)
+        e <- explain_code(r$code)
+        expect_true(length(e$calls) > 0, info = r$id)
+        expect_true(all(vapply(e$chemistry, function(x) !is.null(x$text), logical(1))), info = r$id)
+      }
+    }
+  }
+  e <- explain_code("out <- chemdose_ph(water, alum = 30)\nout@ph")
+  expect_equal(vapply(e$calls[[1]]$args, `[[`, "", "name"), c("water", "alum"))
+  expect_match(e$calls[[1]]$args[[2]]$doc, "alum", ignore.case = TRUE)
+  expect_equal(e$chemistry[[1]]$chemicals[[1]]$name, "Alum")
+  ch <- explain_code("?chemdose_chloramine")$chemistry[[1]]
+  expect_match(ch$refs, "Vikesland")
+  w <- explain_code('water <- define_water(ph = 7, alk = 50)\nsolvedose_ph(water, target_ph = 8, chemical = "naoh")')
+  expect_true(w$calls[[1]]$setup)
+  expect_equal(w$chemistry[[2]]$fn, "define_water") # starting water explained last
+  expect_equal(w$chemistry[[1]]$chemicals[[1]]$name, "Caustic soda (NaOH)")
+  expect_length(explain_code("1 +")$calls, 0)
+  out <- jsonlite::fromJSON(js_call("explain_code", '{"code":"chemdose_ph(water, naoh = 5)"}'), simplifyVector = FALSE)
+  expect_equal(out$calls[[1]]$fn, "chemdose_ph")
+})

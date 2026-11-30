@@ -194,3 +194,28 @@ export interface FnHelp {
   text: string | null; // null when the installed package has no help files
   url: string;
 }
+
+/** explain_code() in r/twgame/R/explain.R: "Explain the code" and "Explain the chemistry". */
+export interface ExplainArg {
+  name: string | null;
+  value: string | null; // null for "?fn" rounds (required arguments only)
+  doc: string | null;
+}
+export interface ExplainCall {
+  fn: string;
+  title: string | null;
+  url: string;
+  setup: boolean; // define_water(): shown collapsed
+  args: ExplainArg[];
+}
+export interface ExplainChemistry {
+  fn: string;
+  title: string | null;
+  text: string | null;
+  refs: string | null;
+  chemicals: { name: string; why: string }[];
+}
+export interface Explanation {
+  calls: ExplainCall[];
+  chemistry: ExplainChemistry[];
+}

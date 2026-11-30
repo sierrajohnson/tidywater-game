@@ -39,6 +39,7 @@ app/src/
   game/levels.ts     learn-game level tracking
   game/report.ts     "Report a bug" → prefilled GitHub issue with the current question
   game/practice.ts   "What I know" report: skills from history, judged on recent tries
+  components/Explain "Explain the code" / "Explain the chemistry" panels (explain_code() in R)
   game/storage.ts    HistoryStore (localStorage now)
   components/        Home, Play, Summary, Stats, WaterTable, NumberLine, Mystery, CodeEditor, DocsPanel, GamePreview, PracticeReport
   types.ts           Round / ProgressRow shapes; must match r/twgame/R/rounds.R
@@ -124,6 +125,12 @@ App tiers: Gut check Easy = level 1, Hard = levels 2–3; Mystery Easy = levels 
 - [x] "Practice my weak spots" (Home and the report): up to 5 bank rounds for the skills in the practice list, weakest first, at the player's level when possible; doesn't change the level (`weakSpotRounds` in `practice.ts`)
 - [x] Mystery tiles: dropped "Process" (too close to "Works on"); columns are Verb, Works on, Returns, Args
 
+### Phase 1f — Explain (2026-11-30)
+- [x] After answering: "Explain the code" (each tidywater call in the model code, only the arguments it uses, with their help-page descriptions; `define_water()` collapsed) and "Explain the chemistry" (what each function does behind the scenes, the models and sources it uses, and notes on chemicals dosed)
+- [x] `explain_code()` in `r/twgame/R/explain.R` (on demand in webR, added to `js_callable`); chemistry notes in `fn_chemistry` (`chemistry.R`), written from tidywater's help pages (description, details, source)
+- [ ] Water-chemistry review of every `fn_chemistry` note (see Phase 2)
+- [ ] Explanations need R loaded; bank rounds answered before R is ready show the buttons disabled until it is
+
 ### Later: shared challenge scores (not started)
 Today each link carries the scores of whoever passed it on; a friend only sees scores in the link they opened. A shared pool needs a place every player reads and writes. Keep the site on GitHub Pages and use a hosted database the browser calls directly.
 
@@ -144,7 +151,7 @@ Design (Supabase):
 Trade-offs: scores are computed in the browser, so they can be faked (fine among friends; re-scoring needs the Worker option). Names would be stored by a third party and visible to anyone with the link, so the Phase 5 privacy statement must say so. Effort ~1 day.
 
 ### Phase 2 — Content and feel
-- [ ] Review every explanation string and tolerance with a water-chemistry eye (gut-check `zero` distances especially)
+- [ ] Review every explanation string, `fn_chemistry` note (`chemistry.R`) and tolerance with a water-chemistry eye (gut-check `zero` distances especially)
 - [ ] Confirm dose units/basis shown to players match tidywater's (e.g. alum and ferric product basis)
 - [ ] More "Which function?" scenarios; avoid duplicate prompts
 - [ ] Topic picker (not just random topic per mode)

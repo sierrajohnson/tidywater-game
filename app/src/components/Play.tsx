@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { RETRY_FACTOR, scoreRound } from "../game/score";
 import { bugReportUrl } from "../game/report";
-import type { ChallengePlayer, CodeCheck, FnHelp, Round } from "../types";
+import type { ChallengePlayer, CodeCheck, Explanation, FnHelp, Round } from "../types";
 import CodeEditor from "./CodeEditor";
+import Explain from "./Explain";
 import Mystery from "./Mystery";
 import NumberLine from "./NumberLine";
 import WaterTable from "./WaterTable";
@@ -20,6 +21,7 @@ interface Props {
   checkCode: (code: string) => Promise<CodeCheck>;
   getHelp: (fn: string) => Promise<FnHelp>;
   listHelpFns: () => Promise<string[]>;
+  explain: (code: string) => Promise<Explanation>;
   onAnswered: (points: number, response: string | number) => void;
   onNext: () => void;
   onHome: () => void;
@@ -37,7 +39,7 @@ function Snippet({ code, fill }: { code: string; fill?: string }) {
 }
 
 export default function Play(props: Props) {
-  const { round, tag, retry, index, total, score, friends, busy, rReady, checkCode, getHelp, listHelpFns, onAnswered, onNext, onHome } = props;
+  const { round, tag, retry, index, total, score, friends, busy, rReady, checkCode, getHelp, listHelpFns, explain, onAnswered, onNext, onHome } = props;
   const [text, setText] = useState("");
   const [pin, setPin] = useState<number | null>(null);
   const [response, setResponse] = useState<string | number | null>(null);
@@ -239,6 +241,7 @@ export default function Play(props: Props) {
             {showCode ? "Hide" : "Show"} the R code
           </button>
           {showCode && <pre className="code">{round.code}</pre>}
+          <Explain code={round.code} rReady={rReady} explain={explain} />
           <a href={round.reference.url} target="_blank" rel="noreferrer">
             {round.reference.fn}() reference
           </a>

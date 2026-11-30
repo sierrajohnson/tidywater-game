@@ -10,7 +10,6 @@ interface Props {
 const COLS: { key: keyof MysteryEntry; label: string }[] = [
   { key: "family", label: "Verb" },
   { key: "target", label: "Works on" },
-  { key: "process", label: "Process" },
   { key: "returns", label: "Returns" },
   { key: "n_args", label: "Args" },
 ];

@@ -126,7 +126,7 @@ describe("text rounds", () => {
 });
 
 describe("mystery rounds", () => {
-  const entry = { fn: "chemdose_ph", family: "chemdose", target: "pH", process: "chemical addition", returns: "water", n_args: 30 };
+  const entry = { fn: "chemdose_ph", family: "chemdose", target: "pH", returns: "water", n_args: 30 };
   const r: Round = {
     ...base,
     mode: "mystery",

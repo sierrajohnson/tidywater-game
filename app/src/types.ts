@@ -20,7 +20,6 @@ export interface MysteryEntry {
   fn: string;
   family: string;
   target: string;
-  process: string;
   returns: string;
   n_args: number;
 }

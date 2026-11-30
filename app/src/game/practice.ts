@@ -1,4 +1,4 @@
-import type { HistoryRecord, Mode } from "../types";
+import type { Difficulty, HistoryRecord, Mode, Round } from "../types";
 
 // "What you know / what to practice" report for learning games, from local history.
 // Rounds are grouped into skills (mode + topic + function); each skill is judged on
@@ -59,4 +59,44 @@ export function practiceReport(history: HistoryRecord[], modes: Mode[]): Practic
     know: skills.filter((s) => s.avg >= KNOW_AT).sort((a, b) => b.avg - a.avg || a.label.localeCompare(b.label)),
     practice: skills.filter((s) => s.avg < KNOW_AT).sort((a, b) => a.avg - b.avg || a.label.localeCompare(b.label)),
   };
+}
+
+/** Skill a round exercises (same grouping as the report). */
+export function roundSkillKey(r: Round): string | null {
+  return skillOf({ mode: r.mode, topic: r.topic, fn: r.reference.fn })?.key ?? null;
+}
+
+/**
+ * Up to n bank rounds that drill the weak skills, weakest first, taking turns across
+ * skills. Prefers the player's level; falls back to other levels for a skill with none.
+ */
+export function weakSpotRounds(rounds: Round[], weak: Skill[], modes: Mode[], level: Difficulty, n = 5): Round[] {
+  const pools = weak
+    .map((s) => {
+      const all = rounds.filter((r) => modes.includes(r.mode) && roundSkillKey(r) === s.key);
+      const atLevel = all.filter((r) => r.difficulty === level);
+      return shuffle(atLevel.length ? atLevel : all);
+    })
+    .filter((p) => p.length > 0);
+  const out: Round[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; out.length < n && pools.some((p) => p.length > 0); i++) {
+    const pool = pools[i % pools.length];
+    const r = pool.shift();
+    if (!r) continue;
+    const key = `${r.prompt}|${r.answer.value}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(r);
+  }
+  return out;
+}
+
+function shuffle<T>(xs: T[]): T[] {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
 }

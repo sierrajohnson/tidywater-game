@@ -6,6 +6,7 @@ import Summary from "./components/Summary";
 import { findInBank, loadBank, nextTopic, pickFromBank, roundKey } from "./game/bank";
 import { parseRoundId, readChallengeFromUrl, total } from "./game/challenge";
 import { getLevel, nextLevel, setLevel } from "./game/levels";
+import { practiceReport, weakSpotRounds } from "./game/practice";
 import { localHistory } from "./game/storage";
 import { callR, startR, type RStatus } from "./r/webr";
 import {
@@ -37,6 +38,7 @@ export interface Game {
   results: RoundResult[];
   challenge: Challenge | null;
   levelChange: { from: Difficulty; to: Difficulty } | null; // set when a learning game ends
+  practice?: boolean; // weak-spots set: rounds picked from the report, level unchanged
 }
 
 function pick<T>(xs: T[]): T {
@@ -48,9 +50,18 @@ function readLevels(): Record<LearnGame, Difficulty> {
 }
 
 /** "Gut check · hard" or "Code it · level 2". */
-export function gameTag(game: Pick<Game, "type" | "tier" | "level">): string {
+export function gameTag(game: Pick<Game, "type" | "tier" | "level" | "practice">): string {
   const label = GAMES[game.type].label;
+  if (game.practice) return `${label} · weak spots`;
   return game.tier ? `${label} · ${game.tier}` : `${label} · level ${game.level}`;
+}
+
+/** Weak skills per learning game, for the Home buttons. */
+async function readWeak(): Promise<Record<LearnGame, number>> {
+  const history = await localHistory.all();
+  return Object.fromEntries(
+    LEARN_GAMES.map((g) => [g, practiceReport(history, GAMES[g].modes).practice.length]),
+  ) as Record<LearnGame, number>;
 }
 
 export default function App() {
@@ -58,6 +69,7 @@ export default function App() {
   const [bank, setBank] = useState<Bank | null>(null);
   const [game, setGame] = useState<Game | null>(null);
   const [levels, setLevels] = useState(readLevels);
+  const [weak, setWeak] = useState<Record<LearnGame, number>>({ functions: 0, code_it: 0 });
   const [rStatus, setRStatus] = useState<RStatus>("idle");
   const [rDetail, setRDetail] = useState<string>("");
   const [error, setError] = useState<string>("");
@@ -88,6 +100,11 @@ export default function App() {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+
+  // Weak-spot counts for Home, refreshed whenever Home is shown.
+  useEffect(() => {
+    if (screen === "home") void readWeak().then(setWeak);
+  }, [screen]);
 
   // Rebuild a challenge's rounds: from the bank where possible, otherwise in R by seed.
   useEffect(() => {
@@ -186,6 +203,32 @@ export default function App() {
     setScreen("play");
   }
 
+  // Up to 5 bank rounds that drill the skills in the report's "practice" list.
+  async function startPractice(type: LearnGame) {
+    if (busy || !bank) return;
+    setError("");
+    const report = practiceReport(await localHistory.all(), GAMES[type].modes);
+    const rounds = weakSpotRounds(bank.rounds, report.practice, GAMES[type].modes, getLevel(type));
+    if (rounds.length === 0) {
+      setError("No weak spots to practice yet. Play a few more rounds first.");
+      return;
+    }
+    rounds.forEach((r) => seen.current.add(r.id));
+    setGame({
+      type,
+      tier: null,
+      level: getLevel(type),
+      length: rounds.length,
+      rounds,
+      pos: 0,
+      results: [],
+      challenge: null,
+      levelChange: null,
+      practice: true,
+    });
+    setScreen("play");
+  }
+
   function playChallenge() {
     if (!challenge || !challengeRounds) return;
     setGame({
@@ -228,7 +271,7 @@ export default function App() {
 
   function finishGame(g: Game) {
     let levelChange: Game["levelChange"] = null;
-    if (GAMES[g.type].kind === "learn" && g.level) {
+    if (GAMES[g.type].kind === "learn" && g.level && !g.practice) {
       const to = nextLevel(g.level, g.results.map((r) => r.points));
       setLevel(g.type as LearnGame, to);
       setLevels(readLevels());
@@ -282,6 +325,8 @@ export default function App() {
       {screen === "home" && (
         <Home
           levels={levels}
+          weak={weak}
+          onPractice={(g) => void startPractice(g)}
           bankReady={bank !== null}
           rReady={rReady}
           busy={busy}
@@ -316,7 +361,8 @@ export default function App() {
       {screen === "summary" && game && (
         <Summary
           game={game}
-          onAgain={() => void startGame(game.type, game.tier)}
+          onAgain={() => void (game.practice ? startPractice(game.type as LearnGame) : startGame(game.type, game.tier))}
+          onPractice={() => void startPractice(game.type as LearnGame)}
           onHome={() => setScreen("home")}
         />
       )}

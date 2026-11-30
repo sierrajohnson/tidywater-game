@@ -61,7 +61,7 @@ Levels use different content, not just wider water spreads.
 | Gut check (number line, distance scoring) | pH / alkalinity / TOC after a dose | dose for a target pH, blend pH, chlorine residual | TTHM, LSI, pH after aeration | `gutcheck.R` |
 | Which function? | everyday tasks, unrelated decoys (3) | look-alike decoys: same verb or target (4) | obscure functions + fake names (4) | `rounds.R`, `scenarios.R` |
 | Fill in the blank | pick from 3 | pick from near-misses (`cl2` vs `cl2_dose`) | type it | `blanks.R` |
-| Mystery function (Wordle style, no clue) | common function among common + regular | regular function among common + regular | obscure function among all | `rounds.R` |
+| Mystery function (Wordle style, no clue; tiles: verb, works on, returns, args) | common function among common + regular | regular function among common + regular | obscure function among all | `rounds.R` |
 | Code it (needs R) | starter code given | blank editor | multi-step (solve then dose, blend then dose) | `codeit.R` |
 
 App tiers: Gut check Easy = level 1, Hard = levels 2–3; Mystery Easy = levels 1–2, Hard = level 3. Function practice deals Which function? and Fill in the blank alternately at the player's level. Code it has a docs panel (`fn_help()` / `help_fns()` in `help.R`, from tidywater's installed help pages in webR).
@@ -121,7 +121,8 @@ App tiers: Gut check Easy = level 1, Hard = levels 2–3; Mystery Easy = levels 
 - [x] Learning games: "Continue: next 5 rounds" on Home; summary offers "Keep going" and a "What I know" report (know / practice, with docs links)
 - [x] Wrong first answer in a learning game: hint from the docs, one more try for half points; Code it opens the docs on the needed function after a failed try
 - [x] History records the round's function (`fn`) so the report can group by skill
-- [ ] "Practice my weak spots" button that deals rounds for skills in the practice list
+- [x] "Practice my weak spots" (Home and the report): up to 5 bank rounds for the skills in the practice list, weakest first, at the player's level when possible; doesn't change the level (`weakSpotRounds` in `practice.ts`)
+- [x] Mystery tiles: dropped "Process" (too close to "Works on"); columns are Verb, Works on, Returns, Args
 
 ### Later: shared challenge scores (not started)
 Today each link carries the scores of whoever passed it on; a friend only sees scores in the link they opened. A shared pool needs a place every player reads and writes. Keep the site on GitHub Pages and use a hosted database the browser calls directly.

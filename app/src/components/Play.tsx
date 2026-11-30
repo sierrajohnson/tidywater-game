@@ -1,58 +1,144 @@
 import { useState } from "react";
 import { scoreRound } from "../game/score";
-import { MODES, type Round } from "../types";
+import { MODES, type ChallengePlayer, type CodeCheck, type Round } from "../types";
+import CodeEditor from "./CodeEditor";
+import Mystery from "./Mystery";
+import NumberLine from "./NumberLine";
 import WaterTable from "./WaterTable";
 
 interface Props {
   round: Round;
+  index: number; // 0-based position in the game
+  total: number; // rounds in the game
+  score: number; // points so far this game
+  friends: ChallengePlayer[];
   busy: boolean;
-  onAnswered: (points: number) => void;
+  rReady: boolean;
+  checkCode: (code: string) => Promise<CodeCheck>;
+  onAnswered: (points: number, response: string | number) => void;
   onNext: () => void;
   onHome: () => void;
 }
 
-export default function Play({ round, busy, onAnswered, onNext, onHome }: Props) {
+function Snippet({ code, fill }: { code: string; fill?: string }) {
+  const [before, after] = code.split("____");
+  return (
+    <pre className="code snippet">
+      {before}
+      <mark>{fill ?? "____"}</mark>
+      {after}
+    </pre>
+  );
+}
+
+export default function Play(props: Props) {
+  const { round, index, total, score, friends, busy, rReady, checkCode, onAnswered, onNext, onHome } = props;
   const [text, setText] = useState("");
+  const [pin, setPin] = useState<number | null>(null);
   const [response, setResponse] = useState<string | number | null>(null);
   const [points, setPoints] = useState<number | null>(null);
   const [showCode, setShowCode] = useState(false);
 
-  function submit(value: string | number) {
+  function finish(p: number, value: string | number) {
     if (points !== null) return;
-    const p = scoreRound(round, value);
     setResponse(value);
     setPoints(p);
-    onAnswered(p);
+    onAnswered(p, value);
   }
+  const submit = (value: string | number) => finish(scoreRound(round, value), value);
 
   const answered = points !== null;
+  const input = round.input;
   const unit = round.answer.unit ? ` ${round.answer.unit}` : "";
+  const isLast = index + 1 >= total;
+  const fnLabel = (c: string) => (round.mode === "which_function" ? `${c}()` : c);
+  const numeric = input.type === "line" || input.type === "number" || input.type === "code";
 
   return (
     <section className="play">
       <p className="meta">
-        {MODES[round.mode].label} · {round.topic} · level {round.difficulty}
+        {MODES[round.mode].label} · level {round.difficulty} · round {index + 1}/{total} · {score} pts
       </p>
       <h2>{round.prompt}</h2>
       {round.water && <WaterTable water={round.water} />}
 
-      {round.input.type === "choice" ? (
-        <div className="choices">
-          {round.input.choices.map((c) => (
-            <button
-              key={c}
+      {input.type === "choice" && (
+        <>
+          {input.snippet && <Snippet code={input.snippet} fill={answered ? String(response) : undefined} />}
+          <div className="choices">
+            {input.choices.map((c) => (
+              <button
+                key={c}
+                disabled={answered}
+                className={answered ? (c === round.answer.value ? "right" : c === response ? "wrong" : "") : ""}
+                onClick={() => submit(c)}
+              >
+                <code>{fnLabel(c)}</code>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {input.type === "text" && (
+        <>
+          <Snippet code={input.snippet} fill={answered ? String(response) : text || undefined} />
+          <form
+            className="numeric"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (text.trim() !== "") submit(text);
+            }}
+          >
+            <input
+              className="mono"
+              value={text}
               disabled={answered}
-              className={answered ? (c === round.answer.value ? "right" : c === response ? "wrong" : "") : ""}
-              onClick={() => submit(c)}
-            >
-              <code>{c}()</code>
+              onChange={(e) => setText(e.target.value)}
+              aria-label="Fill the blank"
+              placeholder="type the missing piece"
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+            />
+            <button className="primary" type="submit" disabled={answered || text.trim() === ""}>
+              Submit
             </button>
-          ))}
-        </div>
-      ) : (
+          </form>
+        </>
+      )}
+
+      {input.type === "line" && (
+        <>
+          <NumberLine
+            min={input.min}
+            max={input.max}
+            step={input.step}
+            unit={input.unit}
+            markers={input.markers}
+            value={pin}
+            onChange={answered ? undefined : setPin}
+            answer={answered ? Number(round.answer.value) : undefined}
+            friends={
+              answered
+                ? friends.flatMap((f) => {
+                    const g = f.guesses?.[index];
+                    return g === null || g === undefined ? [] : [{ name: f.name, value: g }];
+                  })
+                : []
+            }
+          />
+          {!answered && (
+            <button className="primary" disabled={pin === null} onClick={() => pin !== null && submit(pin)}>
+              Lock in
+            </button>
+          )}
+        </>
+      )}
+
+      {input.type === "number" && (
         <form
           className="numeric"
-          // step is only a spinner increment; let any number through and let scoring judge it.
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
@@ -62,27 +148,53 @@ export default function Play({ round, busy, onAnswered, onNext, onHome }: Props)
           <input
             type="number"
             inputMode="decimal"
-            min={round.input.min}
-            max={round.input.max}
-            step={round.input.step}
             value={text}
             disabled={answered}
             onChange={(e) => setText(e.target.value)}
             aria-label="Your answer"
           />
-          <span className="unit">{round.input.unit}</span>
+          <span className="unit">{input.unit}</span>
           <button className="primary" type="submit" disabled={answered || text.trim() === ""}>
             Submit
           </button>
         </form>
       )}
 
+      {input.type === "mystery" && (
+        <Mystery
+          round={round as Round & { input: typeof input }}
+          onDone={(guesses) => submit(guesses.join(","))}
+        />
+      )}
+
+      {input.type === "code" && (
+        <CodeEditor
+          round={round as Round & { input: typeof input }}
+          rReady={rReady}
+          check={checkCode}
+          onDone={(p, value) => finish(p, value ?? "")}
+        />
+      )}
+
       {answered && (
         <div className={`feedback ${points! >= 80 ? "good" : points! > 0 ? "close" : "miss"}`}>
           <p className="points">{points} points</p>
-          {round.input.type === "number" && (
+          {numeric && (
             <p>
-              Model answer: <strong>{round.answer.value}{unit}</strong> (you said {response}{unit})
+              Model answer: <strong>{round.answer.value}{unit}</strong>
+              {response !== "" && input.type !== "line" && (
+                <> (you: {typeof response === "number" ? Number(response.toPrecision(4)) : response}{unit})</>
+              )}
+            </p>
+          )}
+          {!numeric && (input.type === "mystery" ? points === 0 : points! < 100) && (
+            <p>
+              Answer: <code>{fnLabel(String(round.answer.value))}</code>
+            </p>
+          )}
+          {friends.length > 0 && (
+            <p className="meta">
+              {friends.map((f) => `${f.name}: ${f.points[index] ?? "–"}`).join(" · ")}
             </p>
           )}
           <p>{round.explanation}</p>
@@ -95,9 +207,9 @@ export default function Play({ round, busy, onAnswered, onNext, onHome }: Props)
           </a>
           <div className="actions">
             <button className="primary" disabled={busy} onClick={onNext}>
-              {busy ? "Building round…" : "Next"}
+              {busy ? "Building round…" : isLast ? "See results" : "Next"}
             </button>
-            <button onClick={onHome}>Home</button>
+            <button onClick={onHome}>Quit</button>
           </div>
         </div>
       )}

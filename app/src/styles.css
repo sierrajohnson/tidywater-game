@@ -94,3 +94,68 @@ button.wrong { border-color: var(--miss); outline: 2px solid var(--miss); }
 
 .stats table { width: 100%; border-collapse: collapse; }
 .stats th, .stats td { padding: 6px; border-bottom: 1px solid var(--border); text-align: left; font-size: 0.9rem; }
+
+/* ---- Levels, banner ---- */
+.levels button { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: left; }
+.levels button span { color: var(--muted); font-size: 0.78rem; }
+.banner { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: var(--card); border: 2px solid var(--accent); }
+.banner .actions { margin-top: 8px; }
+
+/* ---- Code snippets ---- */
+.mono, .editor { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.snippet { font-size: 0.95rem; }
+.snippet mark { background: color-mix(in srgb, var(--accent) 25%, transparent); color: inherit; padding: 0 2px; border-radius: 4px; }
+.numeric input:not([type="number"]) { width: auto; flex: 1; min-width: 10rem; }
+
+/* ---- Number line ---- */
+.numberline { margin: 28px 4px 8px; user-select: none; }
+.nl-track { position: relative; height: 64px; touch-action: none; cursor: crosshair; outline-offset: 6px; }
+.numberline.locked .nl-track { cursor: default; }
+.nl-bar { position: absolute; left: 0; right: 0; top: 30px; height: 4px; border-radius: 2px; background: var(--border); }
+.nl-tick { position: absolute; top: 26px; width: 1px; height: 12px; background: var(--muted); }
+.nl-tick span { position: absolute; top: 16px; transform: translateX(-50%); font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.nl-marker { position: absolute; top: 18px; width: 2px; height: 28px; background: var(--muted); opacity: 0.7; }
+.nl-marker span { position: absolute; top: -16px; transform: translateX(-50%); font-size: 0.7rem; color: var(--muted); white-space: nowrap; }
+.nl-gap { position: absolute; top: 30px; height: 4px; background: var(--close); }
+.nl-pin { position: absolute; top: 8px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid var(--card); }
+.nl-pin span { position: absolute; transform: rotate(45deg) translate(-30%, -150%); font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
+.nl-you { background: var(--accent); z-index: 3; }
+.nl-you span { color: var(--accent); }
+.nl-answer { background: var(--good); z-index: 2; top: 36px; transform: rotate(135deg); }
+.nl-answer span { color: var(--good); transform: rotate(-135deg) translate(-10%, -160%); }
+.nl-friend { background: var(--muted); width: 12px; height: 12px; margin-left: -6px; top: 12px; opacity: 0.85; }
+.nl-friend span { color: var(--muted); font-weight: 400; }
+.nl-readout { min-height: 1.2em; }
+
+/* ---- Mystery ---- */
+.clue { padding: 8px 12px; border-radius: 8px; background: var(--card); border-left: 4px solid var(--close); }
+.mystery-grid { display: grid; gap: 4px; margin: 8px 0 12px; }
+.mystery-row { display: grid; grid-template-columns: 1.7fr repeat(5, 1fr); gap: 4px; }
+.mystery-row.head span { font-size: 0.7rem; color: var(--muted); text-align: center; }
+.tile { min-height: 40px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px; border-radius: 6px; font-size: 0.72rem; line-height: 1.15; word-break: break-word; background: var(--card); border: 1px solid var(--border); }
+.tile code { font-size: 0.72rem; }
+.tile.match { background: var(--good); border-color: var(--good); color: #fff; }
+.tile.miss { background: var(--border); }
+.tile.higher, .tile.lower { background: var(--close); border-color: var(--close); color: #fff; }
+
+/* ---- Code it ---- */
+.editor { width: 100%; font-size: 0.9rem; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--fg); resize: vertical; }
+.hints { margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: var(--card); border-left: 4px solid var(--close); }
+.hints ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* ---- Summary ---- */
+.summary .total { font-size: 2.4rem; margin: 4px 0 12px; }
+.summary .total span { font-size: 1.1rem; color: var(--muted); }
+.board { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.board th, .board td { padding: 6px; border-bottom: 1px solid var(--border); text-align: right; }
+.board th:first-child, .board td:first-child { text-align: left; }
+.board .me { font-weight: 700; color: var(--accent); }
+.board .sum td { font-weight: 700; }
+.challenge { margin-top: 16px; }
+.challenge h3 { margin-bottom: 4px; }
+@media (max-width: 480px) {
+  .mystery-row { grid-template-columns: repeat(5, 1fr); }
+  .mystery-row > :first-child { grid-column: 1 / -1; min-height: 26px; }
+  .mystery-row.head > :first-child { display: none; }
+  .tile { font-size: 0.66rem; word-break: normal; overflow-wrap: anywhere; hyphens: auto; }
+}

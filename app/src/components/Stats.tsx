@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { localHistory } from "../game/storage";
 import { callR } from "../r/webr";
-import { MODES, type ProgressRow } from "../types";
+import { modeLabel, type ProgressRow } from "../types";
 
 // Summary is computed in R (twgame::summarize_progress), like Rlinguo's stats tab.
 export default function Stats({ rReady, onHome }: { rReady: boolean; onHome: () => void }) {
@@ -37,7 +37,7 @@ export default function Stats({ rReady, onHome }: { rReady: boolean; onHome: () 
           <tbody>
             {rows.map((r) => (
               <tr key={`${r.mode}-${r.topic}`}>
-                <td>{MODES[r.mode].label}</td>
+                <td>{modeLabel(r.mode)}</td>
                 <td>{r.topic}</td>
                 <td>{r.n}</td>
                 <td>{r.mean_points}</td>

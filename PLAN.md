@@ -18,6 +18,9 @@ Claude builds the code. The person running the sessions handles installs, accoun
 | Instant start | Prebuilt question bank (`scripts/build_bank.R` → `app/public/bank/bank.json`) plus live rounds once webR is ready | webR + tidywater dependencies take several seconds to load |
 | Storage | `localStorage` behind a `HistoryStore` interface; Capacitor SQLite in Phase 4 | Swap without touching callers |
 | Stats | Summarized in R (`summarize_progress`) | Same pattern as Rlinguo; shows R doing real work |
+| Games | 5 rounds per game (Mystery: 3), total out of 100 × rounds | Comparable scores for challenges; GeoGuessr feel |
+| Playing friends | Challenge links: round ids + every player's points (and number-line pins) in the URL fragment (`game/challenge.ts`) | No server on GitHub Pages; round ids are `mode-topic-level-seed`, so rounds missing from the bank are rebuilt in R. Eventual goal: live online rooms (needs a backend; reuse the `Challenge` shape) |
+| Grading player code | Own `check_code()` in `codeit.R` (compare tidywater calls/args/slots with the solution), not gradethis | gradethis (wasm build exists on rstudio.r-universe.dev) imports learnr → shiny, rmarkdown, knitr: too heavy for webR startup |
 
 ## Architecture
 
@@ -29,28 +32,34 @@ r/twgame/R/*.R  ──(desktop R)──▶ scripts/build_bank.R ──▶ app/pu
 app/src/
   App.tsx            screen state; bank first, live rounds when R is ready
   r/webr.ts          ONLY module that touches webR: startR(), callR(fn, args)
-  game/bank.ts       load + pick bank rounds
-  game/score.ts      points from answer + tolerance
+  game/bank.ts       load + pick bank rounds (rotates topics within a game)
+  game/score.ts      points from answer + tolerance; mystery tiles
+  game/challenge.ts  challenge links (encode/decode, round id parsing)
   game/storage.ts    HistoryStore (localStorage now)
-  components/        Home, Play, Stats, WaterTable
+  components/        Home, Play, Summary, Stats, WaterTable, NumberLine, Mystery, CodeEditor
   types.ts           Round / ProgressRow shapes; must match r/twgame/R/rounds.R
 ```
 
 ### Round contract (R list → JSON → `Round` in `types.ts`)
 `id, mode, topic, difficulty, seed, prompt, water, input, answer, explanation, code, reference`
-- `input`: `{type: "choice", choices}` or `{type: "number", unit, min, max, step}`
-- `answer`: `{value}` for choice; `{value, unit, tolerance: {relative, full, zero}}` for numbers
+- `input`: `choice {choices, snippet?}` · `text {snippet}` · `number {unit, min, max, step}` · `line {unit, min, max, step, markers}` · `code {setup, starter, unit}` · `mystery {max_guesses, catalog, clue, clue_after}`
+- `answer`: `{value}` for choice/text/mystery; `{value, unit, tolerance: {relative, full, zero, curve}}` for line/number/code (`curve`: "linear" or "exp")
+- Code rounds: `code` is the solution; `check_code(setup, solution, code)` returns `{ran, value, feedback}` and the app scores `value`.
 - Change both `rounds.R` and `types.ts` together, plus the R tests.
 
-## Game content (MVP)
+## Game content
 
-| Mode | Topics | tidywater |
-|---|---|---|
-| Which function? | general, ph, toc, disinfection, corrosion | function names + help titles (`scenarios.R`) |
-| Call it | ph, alk, toc | `define_water`, `chemdose_ph`, `chemdose_toc` |
-| Hit the target | ph, alk | `solvedose_ph`, `solvedose_alk` |
+Levels use different content, not just wider water spreads.
 
-Levels 1–3 widen the spread of starting waters (jittered rows of `tidywater::water_df`) and, for "Which function?", use same-topic distractors and four choices.
+| Mode | Level 1 | Level 2 | Level 3 | R file |
+|---|---|---|---|---|
+| Gut check (number line, distance scoring) | pH / alkalinity / TOC after a dose | dose for a target pH, blend pH, chlorine residual | TTHM, LSI, pH after aeration | `gutcheck.R` |
+| Which function? | everyday tasks, unrelated decoys (3) | look-alike decoys: same verb or target (4) | obscure functions + fake names (4) | `rounds.R`, `scenarios.R` |
+| Fill in the blank | pick from 3 | pick from near-misses (`cl2` vs `cl2_dose`) | type it | `blanks.R` |
+| Mystery function (Wordle style) | 8 common functions, clue shown | +regular functions, clue after 3 guesses | any function, no clue | `rounds.R` |
+| Code it (needs R) | starter code given | blank editor | multi-step (solve then dose, blend then dose) | `codeit.R` |
+
+`fn_catalog` in `scenarios.R` lists every base function with verb, target, process, return type and level; it drives Which function? decoys and Mystery tiles.
 
 ## Phases
 
@@ -80,8 +89,19 @@ Levels 1–3 widen the spread of starting waters (jittered rows of `tidywater::w
 - [ ] Actions warn that checkout/setup-node/configure-pages v4–v5 target Node 20 (deprecated); bump action versions when convenient
 - Needs internet: webR comes from webr.r-wasm.org and tidywater from r-universe on each visit (Phase 3 removes this)
 
+### Phase 1c — Modes rework (2026-11-30)
+- [x] Replaced "Call it" / "Hit the target" with Gut check (number line), Fill in the blank, Code it; added Mystery function
+- [x] Distinct content per level for every mode; ~60 Which function? scenarios (was 20)
+- [x] 5-round games with a summary; topics rotate within a game
+- [x] Challenge links with friends' scores and pins; rebuilt in R when a round isn't in the bank
+- [x] `check_code()` grading with hints (missing/extra/wrong arguments, wrong function, missing `@slot`); 3 tries, later tries worth less
+- [x] Verified in the browser: every mode, challenge round-trip, Code it in webR, phone width
+- [ ] Fill in the blank has only 8–12 templates per level: add more
+- [ ] Live online rooms (needs a backend, e.g. Supabase/Firebase; ask before adding)
+- [ ] `setTimeLimit()` guard on player code is untested in webR; an infinite loop may hang the R worker
+
 ### Phase 2 — Content and feel
-- [ ] Review every explanation string and tolerance with a water-chemistry eye (e.g. CO2 "Call it · alk" says alkalinity doesn't change, but the model moved 94.4 → 94.5)
+- [ ] Review every explanation string and tolerance with a water-chemistry eye (gut-check `zero` distances especially)
 - [ ] Confirm dose units/basis shown to players match tidywater's (e.g. alum and ferric product basis)
 - [ ] More "Which function?" scenarios; avoid duplicate prompts
 - [ ] Topic picker (not just random topic per mode)

@@ -70,7 +70,15 @@ Levels 1–3 widen the spread of starting waters (jittered rows of `tidywater::w
 - [x] Fixed: numeric answers with decimals were blocked by the input's `step` (form now `noValidate`)
 - [x] Add a vitest test for `score.ts`: `npm test` (vitest 2.1.9, matches Vite 5)
 - [ ] npm audit: 6 dev-only findings in Vite 5 / Vitest 2 (dev server, Vitest UI, tinypool); fixes need Vite 8 + Vitest 5 (major upgrade). Nothing ships to players
-- [ ] No feedback between pressing Play and a live round appearing (~1 s on the first live round)
+- [x] No feedback between pressing Play and a live round appearing: buttons now show "Building round…"
+
+### Phase 1b — Browser version (live)
+- [x] Public repo: https://github.com/sierrajohnson/tidywater-game
+- [x] GitHub Pages via Actions (`.github/workflows/pages.yml`: test, build, deploy on push to `main`): https://sierrajohnson.github.io/tidywater-game/
+- [x] Question bank committed (`app/public/bank/bank.json`) so CI doesn't need R; regenerate and commit after changing `r/twgame`
+- [x] Verified live 2026-11-30: bank loads, R ready ~17 s after page load, live round plays
+- [ ] Actions warn that checkout/setup-node/configure-pages v4–v5 target Node 20 (deprecated); bump action versions when convenient
+- Needs internet: webR comes from webr.r-wasm.org and tidywater from r-universe on each visit (Phase 3 removes this)
 
 ### Phase 2 — Content and feel
 - [ ] Review every explanation string and tolerance with a water-chemistry eye (e.g. CO2 "Call it · alk" says alkalinity doesn't change, but the model moved 94.4 → 94.5)

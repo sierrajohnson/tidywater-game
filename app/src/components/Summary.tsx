@@ -9,6 +9,7 @@ import PracticeReport from "./PracticeReport";
 interface Props {
   game: Game;
   onAgain: () => void;
+  onPractice: () => void; // learning games: drill the weak spots
   onHome: () => void;
 }
 
@@ -22,7 +23,7 @@ function savedName(): string {
   }
 }
 
-export default function Summary({ game, onAgain, onHome }: Props) {
+export default function Summary({ game, onAgain, onPractice, onHome }: Props) {
   const { rounds, results, challenge, levelChange } = game;
   const [name, setName] = useState(savedName);
   const [copied, setCopied] = useState(false);
@@ -144,11 +145,11 @@ export default function Summary({ game, onAgain, onHome }: Props) {
       </div>
       )}
 
-      {showReport && <PracticeReport modes={info.modes} />}
+      {showReport && <PracticeReport modes={info.modes} onPractice={onPractice} />}
 
       <div className="actions">
         <button className="primary" onClick={onAgain}>
-          {info.kind === "learn" ? `Keep going: next ${rounds.length} rounds` : "Play again"}
+          {game.practice ? "More weak-spot practice" : info.kind === "learn" ? "Keep going: next 5 rounds" : "Play again"}
         </button>
         {info.kind === "learn" && (
           <button onClick={() => setShowReport(!showReport)}>{showReport ? "Hide report" : "What I know"}</button>

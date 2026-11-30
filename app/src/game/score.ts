@@ -55,7 +55,6 @@ export function mysteryTiles(guess: MysteryEntry, answer: MysteryEntry): Record<
     fn: eq("fn"),
     family: eq("family"),
     target: eq("target"),
-    process: eq("process"),
     returns: eq("returns"),
     n_args: guess.n_args === answer.n_args ? "match" : guess.n_args < answer.n_args ? "higher" : "lower",
   };

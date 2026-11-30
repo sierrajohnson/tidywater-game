@@ -6,6 +6,8 @@ import { FUN_GAMES, GAMES, LEARN_GAMES, gameLength, type Challenge, type Difficu
 
 interface Props {
   levels: Record<LearnGame, Difficulty>;
+  weak: Record<LearnGame, number>; // skills in each game's "what to practice" list
+  onPractice: (game: LearnGame) => void;
   bankReady: boolean;
   rReady: boolean;
   busy: boolean;
@@ -23,7 +25,7 @@ function rounds(game: GameType): string {
 }
 
 export default function Home(props: Props) {
-  const { levels, bankReady, rReady, busy, challenge, challengeStatus, onStart, onPlayChallenge, onDismissChallenge, onStats } = props;
+  const { levels, weak, onPractice, bankReady, rReady, busy, challenge, challengeStatus, onStart, onPlayChallenge, onDismissChallenge, onStats } = props;
   const blocked = (g: GameType) => !bankReady || busy || (GAMES[g].needsR === true && !rReady);
   const waitLabel = (g: GameType) =>
     !bankReady ? "Loading…" : busy ? "Building round…" : GAMES[g].needsR && !rReady ? "Waiting for R…" : null;
@@ -74,9 +76,16 @@ export default function Home(props: Props) {
                     Level {level}: {info.levels[level - 1]}
                   </em>
                 </div>
-                <button className="primary" disabled={blocked(g)} onClick={() => onStart(g, null)}>
-                  {waitLabel(g) ?? (hasPlayed(g) ? `Continue: next ${rounds(g)}` : `Start: ${rounds(g)}`)}
-                </button>
+                <div className="learn-actions">
+                  <button className="primary" disabled={blocked(g)} onClick={() => onStart(g, null)}>
+                    {waitLabel(g) ?? (hasPlayed(g) ? `Continue: next ${rounds(g)}` : `Start: ${rounds(g)}`)}
+                  </button>
+                  {weak[g] > 0 && (
+                    <button disabled={blocked(g)} onClick={() => onPractice(g)}>
+                      Practice my weak spots ({weak[g]})
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           );

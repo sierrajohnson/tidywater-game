@@ -4,7 +4,7 @@ import { localHistory } from "../game/storage";
 import type { Mode } from "../types";
 
 // "Here's what you know, here's what to practice", from every round of this game played on this device.
-export default function PracticeReport({ modes }: { modes: Mode[] }) {
+export default function PracticeReport({ modes, onPractice }: { modes: Mode[]; onPractice?: () => void }) {
   const [report, setReport] = useState<Report | null>(null);
 
   useEffect(() => {
@@ -46,6 +46,11 @@ export default function PracticeReport({ modes }: { modes: Mode[] }) {
               </li>
             ))}
           </ul>
+          {onPractice && (
+            <button className="primary practice-btn" onClick={onPractice}>
+              Practice my weak spots
+            </button>
+          )}
         </>
       )}
     </div>

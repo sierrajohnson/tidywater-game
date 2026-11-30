@@ -104,7 +104,7 @@ round_which_function <- function(topic, difficulty) {
 
 # ---- Mystery function (Wordle style) -----------------------------------------
 # Guess the hidden function in 6 tries. Each guess shows how its attributes
-# compare (family, target, process, returns, number of arguments).
+# compare (verb, what it works on, returns, number of arguments).
 # No clue at any level (a clue made it too easy).
 # Level 1: a common function hidden among common + regular functions.
 # Level 2: a regular function among common + regular functions.
@@ -119,7 +119,7 @@ mystery_catalog <- function(max_level) {
   lapply(seq_len(nrow(cat_)), function(i) {
     list(
       fn = cat_$fn[i], family = cat_$family[i], target = cat_$target[i],
-      process = cat_$process[i], returns = cat_$returns[i], n_args = unname(n_args[i])
+      returns = cat_$returns[i], n_args = unname(n_args[i])
     )
   })
 }

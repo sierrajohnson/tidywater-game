@@ -22,6 +22,11 @@ export function getLevel(game: LearnGame): Difficulty {
   return d === 1 || d === 2 || d === 3 ? d : 1;
 }
 
+/** True once the player has finished a game of this type. */
+export function hasPlayed(game: LearnGame): boolean {
+  return read()[game] !== undefined;
+}
+
 export function setLevel(game: LearnGame, level: Difficulty): void {
   try {
     localStorage.setItem(KEY, JSON.stringify({ ...read(), [game]: level }));

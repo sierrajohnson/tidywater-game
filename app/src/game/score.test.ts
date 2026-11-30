@@ -13,6 +13,7 @@ const base = {
   explanation: "",
   code: "",
   reference: { fn: "chemdose_ph", url: "" },
+  hint: null,
 } as const;
 
 function numberRound(value: number | string, tolerance?: Tolerance): Round {

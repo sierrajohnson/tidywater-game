@@ -222,6 +222,7 @@ export default function App() {
       difficulty: round.difficulty,
       points,
       at: new Date().toISOString(),
+      fn: round.reference.fn,
     });
   }
 
@@ -297,6 +298,7 @@ export default function App() {
           key={`${shownIndex}-${showing.id}`}
           round={showing}
           tag={gameTag(game)}
+          retry={GAMES[game.type].kind === "learn"}
           index={shownIndex}
           total={game.length}
           score={total(game.results.map((r) => r.points))}

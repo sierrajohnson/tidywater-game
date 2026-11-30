@@ -1,7 +1,28 @@
 round_fields <- c(
   "id", "mode", "topic", "difficulty", "seed", "prompt", "water",
-  "input", "answer", "explanation", "code", "reference"
+  "input", "answer", "explanation", "code", "reference", "hint"
 )
+
+test_that("learning rounds carry a docs hint for a second try", {
+  for (d in 1:3) {
+    for (topic in mode_topics("fill_blank", d)) {
+      for (seed in 1:4) {
+        r <- new_round("fill_blank", topic, d, seed = seed)
+        has_text <- !is.null(r$hint$text) && nzchar(r$hint$text)
+        wrong <- setdiff(r$input$choices, r$answer$value)
+        has_choices <- length(wrong) > 0 && setequal(names(r$hint$choices), wrong)
+        expect_true(has_text || has_choices, info = r$id)
+        # Arg/value docs may use the word itself or list the allowed values; a function title must not name it.
+        if (has_text && topic == "fns") expect_false(grepl(r$answer$value, r$hint$text, fixed = TRUE), info = r$id)
+      }
+    }
+    r <- new_round("which_function", difficulty = d, seed = 3)
+    expect_setequal(names(r$hint$choices), setdiff(r$input$choices, r$answer$value))
+  }
+  expect_null(new_round("gut_check", "ph", 1, seed = 1)$hint)
+  expect_match(fn_choice_hint("coagulate_toc"), "isn't a tidywater function")
+  expect_match(arg_doc("solvedose_ph", "target_ph"), "final pH")
+})
 
 test_that("every mode/level/topic generates a complete round", {
   for (mode in round_mode_names) {

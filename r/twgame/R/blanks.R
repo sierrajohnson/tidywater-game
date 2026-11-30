@@ -155,6 +155,7 @@ round_fill_blank <- function(topic, difficulty) {
     answer = list(value = t$answer),
     explanation = t$explain,
     code = sub("____", t$answer, t$snippet, fixed = TRUE),
-    reference = list(fn = t$fn, url = help_url(t$fn))
+    reference = list(fn = t$fn, url = help_url(t$fn)),
+    hint = blank_hint(t, input$choices)
   )
 }

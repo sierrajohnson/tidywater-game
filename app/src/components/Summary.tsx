@@ -3,6 +3,8 @@ import { challengeUrl, total } from "../game/challenge";
 import { gameTag, type Game } from "../App";
 import { LEVEL_DOWN, LEVEL_UP } from "../game/levels";
 import { GAMES, type ChallengePlayer, type FunGame, type LearnInfo } from "../types";
+import GamePreview from "./GamePreview";
+import PracticeReport from "./PracticeReport";
 
 interface Props {
   game: Game;
@@ -24,6 +26,7 @@ export default function Summary({ game, onAgain, onHome }: Props) {
   const { rounds, results, challenge, levelChange } = game;
   const [name, setName] = useState(savedName);
   const [copied, setCopied] = useState(false);
+  const [showReport, setShowReport] = useState(false);
   const info = GAMES[game.type];
   const tag = gameTag(game);
   const max = 100 * rounds.length;
@@ -68,8 +71,9 @@ export default function Summary({ game, onAgain, onHome }: Props) {
 
   return (
     <section className="summary">
-      <p className="meta">
-        {info.icon} {tag}
+      <p className="meta summary-tag">
+        <GamePreview game={game.type} size={44} />
+        {tag}
       </p>
       <h2 className="total">
         {total(mine)} <span>/ {max}</span>
@@ -140,8 +144,15 @@ export default function Summary({ game, onAgain, onHome }: Props) {
       </div>
       )}
 
+      {showReport && <PracticeReport modes={info.modes} />}
+
       <div className="actions">
-        <button className="primary" onClick={onAgain}>New game</button>
+        <button className="primary" onClick={onAgain}>
+          {info.kind === "learn" ? `Keep going: next ${rounds.length} rounds` : "Play again"}
+        </button>
+        {info.kind === "learn" && (
+          <button onClick={() => setShowReport(!showReport)}>{showReport ? "Hide report" : "What I know"}</button>
+        )}
         <button onClick={onHome}>Home</button>
       </div>
     </section>

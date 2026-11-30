@@ -23,6 +23,7 @@ export default function CodeEditor({ round, rReady, check, getHelp, listHelpFns,
   const [result, setResult] = useState<CodeCheck | null>(null);
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(false);
+  const [docsHint, setDocsHint] = useState(false); // after a wrong try
 
   async function run() {
     setRunning(true);
@@ -35,6 +36,8 @@ export default function CodeEditor({ round, rReady, check, getHelp, listHelpFns,
       if (raw === 100 || n >= MAX_TRIES) {
         setDone(true);
         onDone(Math.round(raw * TRY_FACTOR[n - 1]), res.value);
+      } else {
+        setDocsHint(true); // open the docs on the function the task needs
       }
     } catch (e) {
       setResult({ ran: false, value: null, feedback: [`Couldn't run R: ${String(e)}`] });
@@ -62,9 +65,14 @@ export default function CodeEditor({ round, rReady, check, getHelp, listHelpFns,
     <div className="code-it">
       <p className="meta">Already run for you:</p>
       <pre className="code">{round.input.setup}</pre>
+      {docsHint && !done && (
+        <p className="meta">Hint: the docs for {round.reference.fn}() are open below.</p>
+      )}
       <DocsPanel
+        key={docsHint ? "hint" : "start"}
         rReady={rReady}
-        initial={round.difficulty === 1 ? round.reference.fn : ""}
+        startOpen={docsHint}
+        initial={docsHint || round.difficulty === 1 ? round.reference.fn : ""}
         getHelp={getHelp}
         listHelpFns={listHelpFns}
       />

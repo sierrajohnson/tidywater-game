@@ -132,7 +132,7 @@ App tiers: Gut check Easy = level 1, Hard = levels 2–3; Mystery Easy = levels 
 - [ ] Explanations need R loaded; bank rounds answered before R is ready show the buttons disabled until it is
 
 ### Phase 1g — More questions (2026-12-25)
-- [x] Which function?: 60 → 152 scenarios. Fill in the blank: 33 → 99 templates (option values now at level 1, `@slots` at level 2)
+- [x] Which function?: 62 → 152 scenarios. Fill in the blank: 33 → 99 templates (option values now at level 1, `@slots` at level 2)
 - [x] Gut check: 9 → 23 topics. Code it: 11 → 28 topic/level combinations (`code_one_water()` helper for single-water tasks)
 - [x] Mystery: 5 more functions (`solvemass_solids`, `solvecost_solids`, `convert_watermg`, `plot_ions`, `plot_lead`), so every base tidywater function is in the catalog
 - [x] `build_bank.R` draws fixed-pool modes 5x as often so the bank covers nearly every question

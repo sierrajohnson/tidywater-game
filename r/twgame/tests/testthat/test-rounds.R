@@ -107,6 +107,35 @@ test_that("fill-in-the-blank snippets run once filled", {
     code <- sub("____", t$answer, t$snippet, fixed = TRUE)
     expect_no_error(quiet(eval(parse(text = code), envir = new.env(parent = env))), message = code)
     expect_false(t$answer %in% c(t$far, t$near), info = code)
+    expect_gt(length(explain_code(code)$calls), 0)
+  }
+})
+
+test_that("no argument decoy is a shortened answer, which R would accept", {
+  for (t in Filter(function(t) t$topic == "args" && t$level < 3, blank_templates)) {
+    decoys <- if (t$level == 1) t$far else t$near
+    args <- names(formals(getExportedValue("tidywater", t$fn)))
+    expect_false(t$answer %in% args[pmatch(decoys, args)], info = t$prompt)
+  }
+})
+
+test_that("every fill-in-the-blank template has a hint and enough decoys", {
+  keys <- vapply(blank_templates, function(t) paste(t$prompt, t$snippet), "")
+  expect_equal(anyDuplicated(keys), 0L)
+  for (t in blank_templates) {
+    decoys <- list(t$far, t$near, character())[[t$level]]
+    expect_length(decoys, c(2, 3, 0)[t$level])
+    h <- blank_hint(t, if (t$level < 3) c(t$answer, decoys))
+    expect_true(!is.null(h$text) || !is.null(h$choices), info = t$snippet)
+  }
+})
+
+test_that("each level has a deep enough question pool", {
+  for (d in 1:3) {
+    expect_gte(sum(scenarios$level == d), 40)
+    expect_gte(sum(vapply(blank_templates, function(t) t$level == d, logical(1))), 25)
+    expect_gte(length(mode_topics("gut_check", d)), 6)
+    expect_gte(length(mode_topics("code_it", d)), 7)
   }
 })
 
@@ -131,12 +160,14 @@ test_that("fn_help returns usage and help text for base functions only", {
 })
 
 test_that("check_code accepts the solution and explains mistakes", {
-  for (topic in mode_topics("code_it", 3)) {
-    r <- new_round("code_it", topic, 3, seed = 5)
-    res <- check_code(r$input$setup, r$code, r$code)
-    expect_true(res$ran, info = r$id)
-    expect_equal(res$value, r$answer$value, tolerance = 1e-3, info = r$id)
-    expect_length(res$feedback, 0)
+  for (d in 1:3) {
+    for (topic in mode_topics("code_it", d)) {
+      r <- new_round("code_it", topic, d, seed = 5)
+      res <- check_code(r$input$setup, r$code, r$code)
+      expect_true(res$ran, info = r$id)
+      expect_equal(res$value, r$answer$value, tolerance = 1e-3, info = r$id)
+      expect_length(res$feedback, 0)
+    }
   }
 
   r <- new_round("code_it", "ph", 1, seed = 3)

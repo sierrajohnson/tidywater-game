@@ -6,6 +6,7 @@ const LABELS: Record<string, string> = {
   toc: "TOC (mg/L)",
   doc: "DOC (mg/L)",
   uv254: "UV254 (1/cm)",
+  ca: "Calcium (mg/L)",
 };
 
 export default function WaterTable({ water }: { water: Record<string, number> }) {

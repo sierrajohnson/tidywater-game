@@ -14,7 +14,8 @@ fn_catalog <- data.frame(
     "calculate_corrosion", "dissolve_pb", "dissolve_cu",
     "calculate_hardness", "calculate_activity", "correct_k",
     "convert_units", "convert_flow", "convert_water", "pluck_water", "summarize_wq", "check_water",
-    "define_chemical", "solvecost_chem", "solvecost_power", "solvecost_labor", "solvemass_chem"
+    "define_chemical", "solvecost_chem", "solvecost_power", "solvecost_labor", "solvemass_chem",
+    "solvemass_solids", "solvecost_solids", "convert_watermg", "plot_ions", "plot_lead"
   ),
   target = c(
     "water", "water", "ions", "water",
@@ -25,7 +26,8 @@ fn_catalog <- data.frame(
     "corrosion", "lead", "copper",
     "hardness", "activity", "constants",
     "units", "flow", "water", "water", "water", "water",
-    "chemical", "cost", "cost", "cost", "mass"
+    "chemical", "cost", "cost", "cost", "mass",
+    "mass", "cost", "water", "ions", "lead"
   ),
   process = c(
     "setup", "blending", "setup", "setup",
@@ -36,7 +38,8 @@ fn_catalog <- data.frame(
     "corrosion", "corrosion", "corrosion",
     "chemistry", "chemistry", "chemistry",
     "utility", "utility", "utility", "utility", "utility", "utility",
-    "cost", "cost", "cost", "cost", "cost"
+    "cost", "cost", "cost", "cost", "cost",
+    "cost", "cost", "utility", "utility", "corrosion"
   ),
   returns = c(
     "water", "water", "water", "water",
@@ -47,7 +50,8 @@ fn_catalog <- data.frame(
     "data frame", "data frame", "data frame",
     "number", "number", "data frame",
     "number", "number", "data frame", "data frame", "table", "list",
-    "chemical", "number", "number", "number", "number"
+    "chemical", "number", "number", "number", "number",
+    "number", "number", "data frame", "plot", "plot"
   ),
   level = c(
     1, 1, 2, 3,
@@ -58,6 +62,7 @@ fn_catalog <- data.frame(
     1, 2, 2,
     3, 3, 3,
     2, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3,
     3, 3, 3, 3, 3
   ),
   title = c(
@@ -102,7 +107,12 @@ fn_catalog <- data.frame(
     "Determine chemical cost",
     "Determine power cost",
     "Determine labor cost",
-    "Convert mg/L of chemical to lb/day"
+    "Convert mg/L of chemical to lb/day",
+    "Determine solids lb/day",
+    "Determine solids handling cost",
+    "Convert a water class object to a data frame in mg/L",
+    "Create summary plot of ions from water class",
+    "Create dissolved lead and DIC contour plot"
   ),
   stringsAsFactors = FALSE
 )
@@ -115,13 +125,17 @@ fake_fns <- data.frame(
     "chemdose_alk", "solvedose_toc", "solvedose_cl2", "calculate_lsi", "coagulate_toc",
     "chlorinate_dbp", "solvect_cl2", "blend_water", "ozonate_ph", "dissolve_fe",
     "calculate_alk", "decarbonate_alk", "gac_doc", "pac_dose", "chemdose_o3",
-    "define_waters", "solvedose_coag", "calculate_ccpp", "convert_ph", "aerate_ph"
+    "define_waters", "solvedose_coag", "calculate_ccpp", "convert_ph", "aerate_ph",
+    "solveresid_cl2", "calculate_ct", "biofilter_doc", "ozonate_toc", "regulate_dbp",
+    "dissolve_zn", "solvecost_energy", "solvemass_sludge", "plot_water", "convert_dose"
   ),
   target = c(
     "alkalinity", "dose", "dose", "corrosion", "TOC",
     "DBPs", "CT", "water", "pH", "iron",
     "alkalinity", "alkalinity", "TOC", "dose", "ozone",
-    "water", "dose", "corrosion", "units", "pH"
+    "water", "dose", "corrosion", "units", "pH",
+    "chlorine", "CT", "TOC", "TOC", "DBPs",
+    "zinc", "cost", "mass", "water", "units"
   ),
   stringsAsFactors = FALSE
 )
@@ -232,6 +246,129 @@ scenarios <- add_scenarios("cost", 3,
   "Estimate pumping electricity cost." = "solvecost_power",
   "Estimate the cost of two operators." = "solvecost_labor",
   "Create a chemical object with its strength and cost." = "define_chemical"
+)
+# More scenarios, same levels as above.
+scenarios <- add_scenarios("general", 1,
+  "Set up a model from a groundwater lab report." = "define_water",
+  "Turn pH, temperature, alkalinity and TOC readings into something tidywater can treat." = "define_water",
+  "Combine 3 MGD of well water with 7 MGD of river water." = "blend_waters",
+  "Find the alkalinity where two treatment trains rejoin." = "blend_waters",
+  "Estimate the pH when purchased water mixes with your own supply." = "blend_waters"
+)
+scenarios <- add_scenarios("general", 2,
+  "Make cations equal anions by adding sodium or chloride." = "balance_ions",
+  "Convert calcium from mg/L to mg/L as CaCO3." = "convert_units",
+  "Convert a chlorine residual from mol/L back to mg/L." = "convert_units",
+  "Find the combined water quality of three wells pumping at different rates." = "blend_waters",
+  "Start with a water that has 50 ug/L of bromide and known UV254." = "define_water"
+)
+scenarios <- add_scenarios("general", 3,
+  "Overwrite TOC with a new lab value and leave every other slot alone." = "modify_water",
+  "Export a water with its ions in mg/L instead of mol/L." = "convert_watermg",
+  "Draw a bar chart comparing cations and anions." = "plot_ions",
+  "See at a glance whether a water's ions balance, as a plot." = "plot_ions",
+  "Find out why a water object can't run a DBP model." = "check_water",
+  "Find just the calcium hardness, given calcium in mg/L." = "calculate_hardness",
+  "Convert cubic feet per second to MGD." = "convert_flow",
+  "Find how far a divalent ion strays from ideal behavior in salty water." = "calculate_activity",
+  "Get the carbonate pKa values that apply at 5 degrees C." = "correct_k",
+  "Pull DOC out of a data frame column of waters." = "pluck_water"
+)
+scenarios <- add_scenarios("ph", 1,
+  "Predict the pH after overdosing ferric chloride." = "chemdose_ph",
+  "What happens to pH when 15 mg/L of CO2 is added?" = "chemdose_ph",
+  "Predict the pH after 20 mg/L of lime." = "chemdose_ph",
+  "Find the lime dose that brings finished water to pH 9." = "solvedose_ph",
+  "How much CO2 brings softened water down to pH 8?" = "solvedose_ph",
+  "Find the caustic dose that raises alkalinity by 20 mg/L as CaCO3." = "solvedose_alk",
+  "How much lime gets alkalinity up to 50 mg/L as CaCO3?" = "solvedose_alk"
+)
+scenarios <- add_scenarios("ph", 2,
+  "Alum dropped the pH to 6.4. Find the caustic dose that brings it back to 7.8." = "solvedose_ph",
+  "Predict pH after dosing alum and caustic at the same point." = "chemdose_ph",
+  "Predict alkalinity after sulfuric acid is fed." = "chemdose_ph",
+  "Find the bicarbonate dose that restores alkalinity to its raw water value." = "solvedose_alk",
+  "A packed tower strips 90% of the CO2 from well water. Predict the pH." = "decarbonate_ph",
+  "Find the acid dose that hits a coagulation pH of 6.2." = "solvedose_ph"
+)
+scenarios <- add_scenarios("ph", 3,
+  "Predict the pH of a sample left in an open beaker overnight." = "opensys_ph",
+  "Predict pH for a given partial pressure of CO2 in the air." = "opensys_ph",
+  "Find pH in an uncovered basin once it stops gaining or losing CO2." = "opensys_ph"
+)
+scenarios <- add_scenarios("toc", 1,
+  "Predict TOC after an alum jar test at 50 mg/L." = "chemdose_toc",
+  "Compare TOC removal by alum and by ferric chloride." = "chemdose_toc",
+  "Estimate settled water UV254 after coagulation." = "chemdose_toc",
+  "Would a bigger coagulant dose lower TOC much further?" = "chemdose_toc"
+)
+scenarios <- add_scenarios("toc", 2,
+  "Estimate DOC leaving a carbon bed after 10,000 bed volumes." = "gac_toc",
+  "Predict TOC after a GAC column with a 20 minute empty bed contact time." = "gac_toc",
+  "Estimate DOC after 20 mg/L of PAC with 60 minutes of contact." = "pac_toc",
+  "Compare wood, lignite and bituminous powdered carbon for DOC removal." = "pac_toc",
+  "Estimate how much organic carbon microbes on anthracite media remove." = "biofilter_toc",
+  "Raw TOC is 4 mg/L and finished TOC is 2.6 mg/L. Does that comply?" = "regulate_toc",
+  "Predict DOC after sweep coagulation with ferric chloride." = "chemdose_toc"
+)
+scenarios <- add_scenarios("toc", 3,
+  "When should GAC be replaced to keep effluent DOC under a target?" = "gacbv_toc",
+  "Get GAC effluent DOC across a whole range of bed volumes." = "gacrun_toc",
+  "Compare GAC run length for a 10 and a 20 minute EBCT at the same DOC target." = "gacbv_toc",
+  "Use a measured ATP concentration to predict DOC removal." = "biofilter_toc",
+  "Look up the TOC removal that the Stage 1 rule requires for a raw water." = "regulate_toc"
+)
+scenarios <- add_scenarios("disinfection", 1,
+  "Will a 4 mg/L chlorine dose push TTHM over 80 ug/L?" = "chemdose_dbp",
+  "Predict HAA5 after 3 days of water age." = "chemdose_dbp",
+  "Compare TTHM in raw and coagulated water at the same chlorine dose." = "chemdose_dbp",
+  "How does bromide shift trihalomethane formation?" = "chemdose_dbp"
+)
+scenarios <- add_scenarios("disinfection", 2,
+  "Check Giardia log removal for a clearwell with a 0.7 baffle factor." = "solvect_chlorine",
+  "How much CT is required for this pH, temperature and chlorine residual?" = "solvect_chlorine",
+  "Estimate free chlorine at the first customer, 6 hours from the plant." = "chemdose_chlordecay",
+  "Compare residual loss for chlorine and chloramines over 48 hours." = "chemdose_chlordecay",
+  "Will ozonating a high-bromide water exceed 10 ug/L of bromate?" = "ozonate_bromate",
+  "Estimate Cryptosporidium log removal in an ozone contactor." = "solvect_o3",
+  "Predict chloroform after 24 hours of contact with chlorine." = "chemdose_dbp"
+)
+scenarios <- add_scenarios("disinfection", 3,
+  "Predict monochloramine after adding 4 mg/L of chlorine and 1 mg/L of ammonia." = "chemdose_chloramine",
+  "Estimate dichloramine at a high chlorine-to-ammonia ratio." = "chemdose_chloramine",
+  "Will any ozone be left at the contactor outlet?" = "solveresid_o3",
+  "Find the ozone concentration 4 minutes after a 2 mg/L dose." = "solveresid_o3",
+  "Find the background scavenging rate for a UV/peroxide design." = "scavenge_oh",
+  "How much chlorine is left after it oxidizes dissolved manganese?" = "chemdose_inorgdemand"
+)
+scenarios <- add_scenarios("corrosion", 1,
+  "Will this water scale the pipes?" = "calculate_corrosion",
+  "Check whether raising pH turns the LSI positive." = "calculate_corrosion",
+  "Compare the Ryznar Index before and after lime." = "calculate_corrosion",
+  "Get several corrosion and scaling indices at once." = "calculate_corrosion"
+)
+scenarios <- add_scenarios("corrosion", 2,
+  "See how orthophosphate changes copper solubility." = "dissolve_cu",
+  "Predict copper at the tap from pH, DIC and orthophosphate." = "dissolve_cu",
+  "Estimate lead solubility before and after a pH increase." = "dissolve_pb",
+  "Judge how aggressive a water is toward asbestos cement pipe." = "calculate_corrosion",
+  "Calculate the Larson-Skold Index for mild steel." = "calculate_corrosion"
+)
+scenarios <- add_scenarios("corrosion", 3,
+  "Compare lead solubility using the Xie and Topolska pyromorphite constants." = "dissolve_pb",
+  "Draw a contour plot of dissolved lead against pH and DIC." = "plot_lead",
+  "Plot where your pH and DIC data sit on a lead solubility map." = "plot_lead"
+)
+scenarios <- add_scenarios("cost", 3,
+  "Estimate the monthly cost of alum at $0.22 per pound." = "solvecost_chem",
+  "How many pounds of 49% alum does a 10 MGD plant use each day?" = "solvemass_chem",
+  "Estimate the yearly bill for a 50 kW blower that runs 80% of the time." = "solvecost_power",
+  "Estimate the daily cost of 1.5 full-time staff." = "solvecost_labor",
+  "Record a product's formula, strength and price for later use." = "define_chemical",
+  "Estimate the pounds of sludge an alum plant makes each day." = "solvemass_solids",
+  "How much dry solids come from coagulation and turbidity removal?" = "solvemass_solids",
+  "Estimate the yearly cost of hauling residuals." = "solvecost_solids",
+  "Estimate sludge disposal cost at $0.05 per pound." = "solvecost_solids"
 )
 rm(add_scenarios)
 

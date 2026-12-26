@@ -144,8 +144,8 @@ export const GAMES: { [K in FunGame]: FunInfo } & { [K in LearnGame]: LearnInfo 
     blurb: "Drop a pin on the number line. No code, just instinct.",
     modes: ["gut_check"],
     tiers: {
-      easy: { levels: [1], label: "pH, alkalinity, TOC after a dose" },
-      hard: { levels: [2, 3], label: "Doses, blends, chlorine, DBPs, LSI, aeration" },
+      easy: { levels: [1], label: "pH, alkalinity, hardness, organics after a dose or blend" },
+      hard: { levels: [2, 3], label: "Doses, blends, chlorine, DBPs, carbon, CT, corrosion, aeration" },
     },
   },
   mystery: {

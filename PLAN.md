@@ -59,11 +59,11 @@ Levels use different content, not just wider water spreads.
 
 | Mode | Level 1 | Level 2 | Level 3 | R file |
 |---|---|---|---|---|
-| Gut check (number line, distance scoring) | pH / alkalinity / TOC after a dose | dose for a target pH, blend pH, chlorine residual | TTHM, LSI, pH after aeration | `gutcheck.R` |
+| Gut check (number line, distance scoring) | pH / alkalinity / hardness / TOC / UV254 after a dose, blend alkalinity | dose for a target pH or alkalinity, blend pH, coagulant + base, chlorine residual, PAC, biofilter | TTHM, HAA5, bromate, Giardia CT, LSI, CCPP, copper, GAC, pH after aeration or in open air | `gutcheck.R` |
 | Which function? | everyday tasks, unrelated decoys (3) | look-alike decoys: same verb or target (4) | obscure functions + fake names (4) | `rounds.R`, `scenarios.R` |
 | Fill in the blank | pick from 3 | pick from near-misses (`cl2` vs `cl2_dose`) | type it | `blanks.R` |
 | Mystery function (Wordle style, no clue; tiles: verb, works on, returns, args) | common function among common + regular | regular function among common + regular | obscure function among all | `rounds.R` |
-| Code it (needs R) | starter code given | blank editor | multi-step (solve then dose, blend then dose) | `codeit.R` |
+| Code it (needs R) | starter code given | blank editor | multi-step (solve then dose, blend then dose, coagulate then chlorinate, dose then cost) | `codeit.R` |
 
 App tiers: Gut check Easy = level 1, Hard = levels 2–3; Mystery Easy = levels 1–2, Hard = level 3. Function practice deals Which function? and Fill in the blank alternately at the player's level. Code it has a docs panel (`fn_help()` / `help_fns()` in `help.R`, from tidywater's installed help pages in webR).
 
@@ -104,7 +104,7 @@ App tiers: Gut check Easy = level 1, Hard = levels 2–3; Mystery Easy = levels 
 - [x] Challenge links with friends' scores and pins; rebuilt in R when a round isn't in the bank
 - [x] `check_code()` grading with hints (missing/extra/wrong arguments, wrong function, missing `@slot`); 3 tries, later tries worth less
 - [x] Verified in the browser: every mode, challenge round-trip, Code it in webR, phone width
-- [ ] Fill in the blank has only 8–12 templates per level: add more
+- [x] Fill in the blank had only 8–12 templates per level: now 28–36 (Phase 1g)
 - [ ] Live online rooms (needs a backend; build on "Later: shared challenge scores")
 - [ ] `setTimeLimit()` guard on player code is untested in webR; an infinite loop may hang the R worker
 
@@ -131,6 +131,14 @@ App tiers: Gut check Easy = level 1, Hard = levels 2–3; Mystery Easy = levels 
 - [ ] Water-chemistry review of every `fn_chemistry` note (see Phase 2)
 - [ ] Explanations need R loaded; bank rounds answered before R is ready show the buttons disabled until it is
 
+### Phase 1g — More questions (2026-12-25)
+- [x] Which function?: 62 → 152 scenarios. Fill in the blank: 33 → 99 templates (option values now at level 1, `@slots` at level 2)
+- [x] Gut check: 9 → 23 topics. Code it: 11 → 28 topic/level combinations (`code_one_water()` helper for single-water tasks)
+- [x] Mystery: 5 more functions (`solvemass_solids`, `solvecost_solids`, `convert_watermg`, `plot_ions`, `plot_lead`), so every base tidywater function is in the catalog
+- [x] `build_bank.R` draws fixed-pool modes 5x as often so the bank covers nearly every question
+- Existing gut-check builders are unchanged so old challenge links rebuild the same rounds. Mystery Hard links shared before this change may rebuild a different function
+- [x] Replaced four older level 2 decoys (`ratio`, `cl2`, `target`, `co2`) that R accepted through partial argument matching; a test now guards against shortened answers as decoys
+
 ### Later: shared challenge scores (not started)
 Today each link carries the scores of whoever passed it on; a friend only sees scores in the link they opened. A shared pool needs a place every player reads and writes. Keep the site on GitHub Pages and use a hosted database the browser calls directly.
 
@@ -153,7 +161,7 @@ Trade-offs: scores are computed in the browser, so they can be faked (fine among
 ### Phase 2 — Content and feel
 - [ ] Review every explanation string, `fn_chemistry` note (`chemistry.R`) and tolerance with a water-chemistry eye (gut-check `zero` distances especially)
 - [ ] Confirm dose units/basis shown to players match tidywater's (e.g. alum and ferric product basis)
-- [ ] More "Which function?" scenarios; avoid duplicate prompts
+- [x] More "Which function?" scenarios; avoid duplicate prompts (Phase 1g)
 - [ ] Topic picker (not just random topic per mode)
 - [ ] Streaks / simple progress feedback on Home
 - [ ] v2 rounds (base functions only): CT pass/fail with `solvect_chlorine`; LSI sign with `calculate_corrosion`; residual after decay with `chemdose_chlordecay` (check the chosen inputs give non-zero residuals)

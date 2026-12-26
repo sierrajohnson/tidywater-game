@@ -13,8 +13,16 @@ mode_topics <- function(mode, difficulty) {
   switch(mode,
     which_function = unique(scenarios$topic[scenarios$level == difficulty]),
     fill_blank = unique(vapply(Filter(function(t) t$level == difficulty, blank_templates), `[[`, "", "topic")),
-    gut_check = list(c("ph", "alk", "toc"), c("dose", "blend", "chlorine"), c("dbp", "lsi", "decarb"))[[difficulty]],
-    code_it = list(c("ph", "alk", "toc"), c("ph", "alk", "toc", "dose", "blend"), c("adjust", "coag", "blend_dose"))[[difficulty]],
+    gut_check = list(
+      c("ph", "alk", "toc", "hard", "uv", "blend_alk"),
+      c("dose", "blend", "chlorine", "dose_alk", "two_chem", "pac", "biofilter"),
+      c("dbp", "lsi", "decarb", "haa", "bromate", "ct", "open_air", "gac", "copper", "ccpp")
+    )[[difficulty]],
+    code_it = list(
+      c("ph", "alk", "toc", "hard", "uv", "aerate", "lsi"),
+      c("ph", "alk", "toc", "dose", "blend", "dose_alk", "aerate", "lsi", "dbp", "ct", "pac"),
+      c("adjust", "coag", "blend_dose", "residual", "coag_dbp", "restore", "comply", "chem_cost", "aerate_dose", "blend_lsi")
+    )[[difficulty]],
     mystery = "function"
   )
 }

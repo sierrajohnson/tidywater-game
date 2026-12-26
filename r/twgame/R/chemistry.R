@@ -129,5 +129,20 @@ fn_chemistry <- list(
   solvecost_chem = chem_note("Cost arithmetic: dose x flow -> mass of product per day -> dollars. No chemistry."),
   solvecost_power = chem_note("Cost arithmetic for power use. No chemistry."),
   solvecost_labor = chem_note("Cost arithmetic for labor. No chemistry."),
-  solvemass_chem = chem_note("Mass arithmetic: mg/L x MGD x 8.34, adjusted for chemical strength, gives lb/day of product.")
+  solvemass_chem = chem_note("Mass arithmetic: mg/L x MGD x 8.34, adjusted for chemical strength, gives lb/day of product."),
+  solvemass_solids = chem_note(
+    "A mass balance on what settles out: metal hydroxide from alum or ferric, plus turbidity converted to suspended solids (1.5 mg/L per NTU by default), TOC, softening precipitates and polymer. The total in mg/L times flow gives dry solids in lb/day."
+  ),
+  solvecost_solids = chem_note(
+    "Same solids mass balance as solvemass_solids(), multiplied by a disposal cost per pound."
+  ),
+  convert_watermg = chem_note(
+    "Bookkeeping, no chemistry: puts a water's slots in a data frame and converts ions from mol/L to mg/L (bromide and manganese to ug/L)."
+  ),
+  plot_ions = chem_note(
+    "Plots a water's cations and anions side by side. A real water is electrically neutral, so the two totals should match; a gap points to missing or wrong lab data."
+  ),
+  plot_lead = chem_note(
+    "Maps dissolved lead over a range of pH and dissolved inorganic carbon at one temperature and TDS, with your data on top, so you can see which way to move pH or DIC to lower lead solubility."
+  )
 )

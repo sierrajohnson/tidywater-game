@@ -13,7 +13,9 @@ seed <- 1L
 for (mode in round_mode_names) {
   for (difficulty in 1:3) {
     for (topic in mode_topics(mode, difficulty)) {
-      for (i in seq_len(n)) {
+      # Fixed pools: draw more often so (nearly) every question makes it into the bank; repeats are skipped below.
+      draws <- if (mode %in% c("which_function", "fill_blank", "mystery")) 5L * n else n
+      for (i in seq_len(draws)) {
         r <- new_round(mode, topic, difficulty, seed = seed)
         seed <- seed + 1L
         # Multiple-choice modes draw from a fixed pool; skip exact repeats.

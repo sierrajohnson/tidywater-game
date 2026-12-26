@@ -24,6 +24,14 @@ export function pickFromBank(
   return from[Math.floor(Math.random() * from.length)];
 }
 
+/**
+ * Seed for a live round. Chosen here because new_round() reseeds R: left to R, each seed
+ * follows from the last one, so everyone who played the same challenge would get the same next rounds.
+ */
+export function randomSeed(): number {
+  return 1 + Math.floor(Math.random() * 2147483646);
+}
+
 /** Identifies repeated content (same prompt + answer) across different seeds. */
 export function roundKey(r: Round): string {
   return `${r.mode}|${r.prompt}|${r.answer.value}`;

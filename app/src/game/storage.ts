@@ -9,6 +9,27 @@ export interface HistoryStore {
 }
 
 const KEY = "twgame.history.v1";
+const SEEN_KEY = "twgame.seen.v1";
+
+/** Ids of bank rounds already dealt on this device, so a new visit doesn't repeat them. */
+export function readSeen(): string[] {
+  try {
+    const ids: unknown = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]");
+    return Array.isArray(ids) ? ids.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function addSeen(id: string): void {
+  const ids = readSeen();
+  if (ids.includes(id)) return;
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify([...ids, id]));
+  } catch {
+    // Storage unavailable: rounds may repeat on the next visit.
+  }
+}
 
 export const localHistory: HistoryStore = {
   async all() {

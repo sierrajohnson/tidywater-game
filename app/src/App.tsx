@@ -3,11 +3,11 @@ import Home from "./components/Home";
 import Play from "./components/Play";
 import Stats from "./components/Stats";
 import Summary from "./components/Summary";
-import { findInBank, loadBank, nextTopic, pickFromBank, roundKey } from "./game/bank";
+import { findInBank, loadBank, nextTopic, pickFromBank, randomSeed, roundKey } from "./game/bank";
 import { parseRoundId, readChallengeFromUrl, total } from "./game/challenge";
 import { getLevel, nextLevel, setLevel } from "./game/levels";
 import { practiceReport, weakSpotRounds } from "./game/practice";
-import { localHistory } from "./game/storage";
+import { addSeen, localHistory, readSeen } from "./game/storage";
 import { callR, startR, type RStatus } from "./r/webr";
 import {
   GAMES,
@@ -78,7 +78,7 @@ export default function App() {
   const [challenge, setChallenge] = useState<Challenge | null>(() => readChallengeFromUrl());
   const [challengeRounds, setChallengeRounds] = useState<Round[] | null>(null);
   const [challengeStatus, setChallengeStatus] = useState("");
-  const seen = useRef(new Set<string>());
+  const seen = useRef(new Set<string>(readSeen()));
   const rReady = rStatus === "ready";
 
   // Bank first (instant play), then start webR in the background for live rounds.
@@ -163,7 +163,7 @@ export default function App() {
       try {
         // Live rounds give endless variety; retry a couple of times to avoid repeats within a game.
         for (let i = 0; i < 4; i++) {
-          r = await callR<Round>("new_round", { mode: m, difficulty: d, ...(topic ? { topic } : {}) });
+          r = await callR<Round>("new_round", { mode: m, difficulty: d, seed: randomSeed(), ...(topic ? { topic } : {}) });
           if (!inGame.has(roundKey(r))) break;
         }
       } catch (e) {
@@ -173,7 +173,10 @@ export default function App() {
         setBusy(false);
       }
     }
-    if (!r && bank) r = pickFromBank(bank, m, d, new Set([...seen.current, ...inGame]), topic);
+    if (!r && bank) {
+      r = pickFromBank(bank, m, d, new Set([...seen.current, ...inGame]), topic);
+      addSeen(r.id);
+    }
     if (r) {
       seen.current.add(r.id);
       seen.current.add(roundKey(r));

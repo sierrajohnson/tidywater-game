@@ -137,6 +137,7 @@ App tiers: Gut check Easy = level 1, Hard = levels 2–3; Mystery Easy = levels 
 - [x] Mystery: 5 more functions (`solvemass_solids`, `solvecost_solids`, `convert_watermg`, `plot_ions`, `plot_lead`), so every base tidywater function is in the catalog
 - [x] `build_bank.R` draws fixed-pool modes 5x as often so the bank covers nearly every question
 - Existing gut-check builders are unchanged so old challenge links rebuild the same rounds. Mystery Hard links shared before this change may rebuild a different function
+- [x] Fewer repeats: the app picks each live round's seed (`randomSeed()`), because R's own seeds chained, so everyone who finished the same challenge got the same next rounds. Bank rounds already dealt are remembered on the device (`twgame.seen.v1`)
 - [x] Replaced four older level 2 decoys (`ratio`, `cl2`, `target`, `co2`) that R accepted through partial argument matching; a test now guards against shortened answers as decoys
 
 ### Later: shared challenge scores (not started)
